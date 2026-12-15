@@ -23,10 +23,49 @@ import {
   getFontById,
   drawCoverImage,
 } from "@/lib/cover-image/canvas";
+import {
+  BackgroundSettings,
+  DEFAULT_IMAGE_FILTERS,
+} from "@/lib/cover-image/editor-types";
+
+const INITIAL_BACKGROUND_SETTINGS: BackgroundSettings = {
+  type: "gradient",
+  image: null,
+  imageFilters: DEFAULT_IMAGE_FILTERS,
+  overlay: {
+    enabled: false,
+    color: "#000000",
+    opacity: 0.3,
+  },
+};
+
+function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error("Failed to export canvas as PNG"));
+      }
+    }, "image/png");
+  });
+}
+
+function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
 
 interface UseCoverImageReturn {
   // State
   settings: CoverSettings;
+  backgroundSettings: BackgroundSettings;
   activeTab: TabId;
   isGenerating: boolean;
   isDownloadingAll: boolean;
@@ -38,6 +77,9 @@ interface UseCoverImageReturn {
   currentFont: ReturnType<typeof getFontById>;
 
   // Setters
+  setBackgroundSettings: React.Dispatch<
+    React.SetStateAction<BackgroundSettings>
+  >;
   setActiveTab: (tab: TabId) => void;
   setShowTemplates: (show: boolean) => void;
 
@@ -62,6 +104,8 @@ export function useCoverImage(): UseCoverImageReturn {
 
   // State
   const [settings, setSettings] = useState<CoverSettings>(DEFAULT_SETTINGS);
+  const [backgroundSettings, setBackgroundSettings] =
+    useState<BackgroundSettings>(INITIAL_BACKGROUND_SETTINGS);
   const [activeTab, setActiveTab] = useState<TabId>("content");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
@@ -130,9 +174,16 @@ export function useCoverImage(): UseCoverImageReturn {
       const file = e.target.files?.[0];
       if (!file) return;
 
+      if (!file.type.startsWith("image/")) {
+        toast.error("Please upload an image file.");
+        e.target.value = "";
+        return;
+      }
+
       // Max 5MB
       if (file.size > 5 * 1024 * 1024) {
         toast.error(t("tools.coverImage.logoTooLarge"));
+        e.target.value = "";
         return;
       }
 
@@ -142,7 +193,11 @@ export function useCoverImage(): UseCoverImageReturn {
         updateSetting("devIcon", "none");
         toast.success(t("tools.coverImage.logoUploaded"));
       };
+      reader.onerror = () => {
+        toast.error("Failed to read logo file.");
+      };
       reader.readAsDataURL(file);
+      e.target.value = "";
     },
     [updateSetting, t],
   );
@@ -166,12 +221,13 @@ export function useCoverImage(): UseCoverImageReturn {
 
     try {
       const canvas = document.createElement("canvas");
-      await drawCoverImage(canvas, settings, currentFont);
+      await drawCoverImage(canvas, settings, currentFont, backgroundSettings);
 
-      const link = document.createElement("a");
-      link.download = `cover-${settings.sizePreset}-${Date.now()}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
+      const blob = await canvasToPngBlob(canvas);
+      triggerBlobDownload(
+        blob,
+        `cover-${settings.sizePreset}-${Date.now()}.png`,
+      );
 
       toast.success(t("tools.coverImage.downloadSuccess"));
     } catch (error) {
@@ -180,9 +236,9 @@ export function useCoverImage(): UseCoverImageReturn {
     } finally {
       setIsGenerating(false);
     }
-  }, [settings, currentFont, t]);
+  }, [settings, currentFont, backgroundSettings, t]);
 
-  // Download all sizes
+  // Download all sizes packaged into a single ZIP file
   const handleDownloadAll = useCallback(async () => {
     if (!hasTrackedUsage.current) {
       trackToolUsage("cover_image_generator", "download_all");
@@ -192,21 +248,30 @@ export function useCoverImage(): UseCoverImageReturn {
     setIsDownloadingAll(true);
 
     try {
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+
       for (const sizePreset of SIZE_PRESETS) {
         if (sizePreset.id === "custom") continue;
 
         const canvas = document.createElement("canvas");
         const tempSettings = { ...settings, sizePreset: sizePreset.id };
-        await drawCoverImage(canvas, tempSettings, currentFont);
+        await drawCoverImage(
+          canvas,
+          tempSettings,
+          currentFont,
+          backgroundSettings,
+        );
 
-        const link = document.createElement("a");
-        link.download = `cover-${sizePreset.id}-${sizePreset.width}x${sizePreset.height}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-
-        // Small delay between downloads
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        const blob = await canvasToPngBlob(canvas);
+        zip.file(
+          `cover-${sizePreset.id}-${sizePreset.width}x${sizePreset.height}.png`,
+          blob,
+        );
       }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      triggerBlobDownload(zipBlob, `cover-images-all-sizes-${Date.now()}.zip`);
 
       toast.success(t("tools.coverImage.downloadAllSuccess"));
     } catch (error) {
@@ -215,7 +280,7 @@ export function useCoverImage(): UseCoverImageReturn {
     } finally {
       setIsDownloadingAll(false);
     }
-  }, [settings, currentFont, t]);
+  }, [settings, currentFont, backgroundSettings, t]);
 
   // Randomize settings
   const handleRandomize = useCallback(() => {
@@ -240,6 +305,7 @@ export function useCoverImage(): UseCoverImageReturn {
   // Reset to defaults
   const handleReset = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
+    setBackgroundSettings(INITIAL_BACKGROUND_SETTINGS);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -263,6 +329,7 @@ export function useCoverImage(): UseCoverImageReturn {
   return {
     // State
     settings,
+    backgroundSettings,
     activeTab,
     isGenerating,
     isDownloadingAll,
@@ -274,6 +341,7 @@ export function useCoverImage(): UseCoverImageReturn {
     currentFont,
 
     // Setters
+    setBackgroundSettings,
     setActiveTab,
     setShowTemplates,
 
