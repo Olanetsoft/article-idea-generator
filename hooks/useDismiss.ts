@@ -23,7 +23,11 @@ export function useDismiss(
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
-      if (ref.current && target && !ref.current.contains(target)) {
+      if (!target) return;
+      if (returnFocusRef?.current && returnFocusRef.current.contains(target)) {
+        return;
+      }
+      if (ref.current && !ref.current.contains(target)) {
         onDismiss();
       }
     };

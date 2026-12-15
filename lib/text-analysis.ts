@@ -140,15 +140,15 @@ export function getKeywordDensity(
 
   if (totalWords === 0) return [];
 
-  const freq: Record<string, number> = {};
+  const freq = new Map<string, number>();
 
   words.forEach((word) => {
     if (!STOP_WORDS.has(word) && word.length > 2) {
-      freq[word] = (freq[word] || 0) + 1;
+      freq.set(word, (freq.get(word) || 0) + 1);
     }
   });
 
-  return Object.entries(freq)
+  return Array.from(freq.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, topN)
     .map(([word, count]) => ({

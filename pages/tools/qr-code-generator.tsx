@@ -43,15 +43,18 @@ import {
 } from "@/types/qr-code";
 import {
   generateQRValue,
+  generateURLValue,
   validateQRContent,
   downloadAsPNG,
   downloadAsJPG,
   downloadAsSVG,
+  downloadQRAsSVG,
   copyQRToClipboard,
   saveToHistory,
   getHistory,
   clearHistory,
   deleteHistoryItem,
+  type QRHistoryItem,
 } from "@/lib/qr-code-utils";
 import {
   StylePresetsSection,
@@ -194,13 +197,7 @@ const getInitialData = (type: QRContentType): Record<string, unknown> => {
 // Types
 // ============================================================================
 
-interface HistoryItem {
-  id: string;
-  type: QRContentType;
-  value: string;
-  timestamp: number;
-  style: { fgColor: string; bgColor: string };
-}
+type HistoryItem = QRHistoryItem;
 
 type DownloadFormat = "png" | "svg" | "jpg";
 
@@ -308,10 +305,16 @@ export default function QRCodeGeneratorPage(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, router.query]);
 
-  // Reset tracking state when URL input changes (so user gets fresh short URL for new value)
+  // Reset tracking state when URL input changes so stale short URLs never leak
+  // onto a different destination URL
   useEffect(() => {
-    // Only reset if tracking was enabled and URL changed — preserve prefilled short URLs
-    if (generatedShortUrl && contentType === "url" && enableTracking) {
+    if (!generatedShortUrl || contentType !== "url") return;
+    const currentUrl =
+      typeof data.url === "string"
+        ? data.url.replace(/[?&]source=qr/i, "").trim()
+        : "";
+    const normalizedShort = generatedShortUrl.replace(/[?&]source=qr/i, "").trim();
+    if (currentUrl !== normalizedShort) {
       setGeneratedShortUrl(null);
       setEnableTracking(false);
       setShortUrlCopied(false);
@@ -401,30 +404,31 @@ export default function QRCodeGeneratorPage(): JSX.Element {
 
     setIsGenerated(true);
 
-    // Save to history
+    // Save to history (including form snapshot so clicking restores the entry)
     if (qrValue) {
-      saveToHistory(contentType, qrValue, style.fgColor, style.bgColor);
+      saveToHistory(contentType, qrValue, style.fgColor, style.bgColor, data);
       setHistory(getHistory());
     }
-  }, [validation.isValid, contentType, qrValue, style.fgColor, style.bgColor]);
+  }, [validation.isValid, contentType, qrValue, style.fgColor, style.bgColor, data]);
 
   // Handler to enable tracking - creates short URL via API for real tracking
   const handleEnableTracking = useCallback(async () => {
     if (contentType !== "url" || !data.url || isCreatingShortUrl) return;
 
-    const urlStr = data.url as string;
+    const normalizedUrl = generateURLValue({ url: (data.url as string).trim() });
+    if (!normalizedUrl) return;
 
     // Only create short URL if not already created
     if (!generatedShortUrl) {
       // Check if URL is already a short URL (aigl.ink)
-      if (urlStr.includes("aigl.ink")) {
+      if (normalizedUrl.includes("aigl.ink")) {
         // Already a short URL, set it for tracking
         try {
-          const shortUrlObj = new URL(urlStr);
+          const shortUrlObj = new URL(normalizedUrl);
           const baseShortUrl = `${shortUrlObj.origin}${shortUrlObj.pathname}`;
           setGeneratedShortUrl(baseShortUrl);
         } catch {
-          setGeneratedShortUrl(urlStr);
+          setGeneratedShortUrl(normalizedUrl);
         }
       } else {
         // Create short URL via API (works for both logged-in and anonymous users)
@@ -433,16 +437,16 @@ export default function QRCodeGeneratorPage(): JSX.Element {
           // Extract title for the short URL
           let title = "QR Code";
           try {
-            title = `QR Code - ${new URL(urlStr).hostname}`;
+            title = `QR Code - ${new URL(normalizedUrl).hostname}`;
           } catch {
-            title = `QR Code - ${urlStr.slice(0, 30)}`;
+            title = `QR Code - ${normalizedUrl.slice(0, 30)}`;
           }
 
           const response = await fetch("/api/urls", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              originalUrl: urlStr,
+              originalUrl: normalizedUrl,
               title,
             }),
           });
@@ -620,12 +624,30 @@ export default function QRCodeGeneratorPage(): JSX.Element {
 
   const handleDownload = useCallback(
     async (format: DownloadFormat) => {
-      if (!qrEncodedValue) return;
+      if (!qrEncodedValue || !validation.isValid) return;
 
       trackToolUsage("QR Code Generator", `download_${format}`);
       const filename = `qrcode-${contentType}-${Date.now()}`;
 
       try {
+        if (format === "svg" && frameStyle === "none" && !logoDataUrl) {
+          // Generate crisp true vector SVG directly from QR matrix
+          await downloadQRAsSVG(
+            qrEncodedValue,
+            {
+              size: style.size,
+              fgColor: style.fgColor,
+              bgColor: style.bgColor,
+              errorCorrectionLevel: style.errorCorrection,
+              includeMargin: style.includeMargin,
+            },
+            filename,
+          );
+          toast.success(t("tools.qrCode.successDownloaded"));
+          setDownloadDropdown(false);
+          return;
+        }
+
         // Generate high-resolution QR code (2048px) for download
         const highResSize = 2048;
         const canvas = await generateStyledQRCanvas(
@@ -684,16 +706,21 @@ export default function QRCodeGeneratorPage(): JSX.Element {
     [
       contentType,
       qrEncodedValue,
+      validation.isValid,
+      frameStyle,
+      logoDataUrl,
       style.size,
       style.fgColor,
       style.bgColor,
+      style.errorCorrection,
+      style.includeMargin,
       generateStyledQRCanvas,
       t,
     ],
   );
 
   const handleCopy = useCallback(async () => {
-    if (!qrEncodedValue) return;
+    if (!qrEncodedValue || !validation.isValid) return;
 
     trackToolUsage("QR Code Generator", "copy_to_clipboard");
 
@@ -725,7 +752,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         toast.error(t("tools.qrCode.errorCopyFailed"));
       }
     }
-  }, [qrEncodedValue, generateStyledQRCanvas, t]);
+  }, [qrEncodedValue, validation.isValid, generateStyledQRCanvas, t]);
 
   const handleReset = useCallback(() => {
     setData(getInitialData(contentType));
@@ -764,12 +791,14 @@ export default function QRCodeGeneratorPage(): JSX.Element {
       // Validate file type
       if (!file.type.startsWith("image/")) {
         toast.error(t("tools.qrCode.errorLogoInvalidType"));
+        e.target.value = "";
         return;
       }
 
       // Validate file size (max 2MB)
       if (file.size > 2 * 1024 * 1024) {
         toast.error(t("tools.qrCode.errorLogoTooLarge"));
+        e.target.value = "";
         return;
       }
 
@@ -782,7 +811,11 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         }
         toast.success(t("tools.qrCode.successLogoAdded"));
       };
+      reader.onerror = () => {
+        toast.error("Failed to read logo file");
+      };
       reader.readAsDataURL(file);
+      e.target.value = "";
     },
     [style.errorCorrection, updateStyle, t],
   );
@@ -806,6 +839,32 @@ export default function QRCodeGeneratorPage(): JSX.Element {
     setHistory(getHistory());
   }, []);
 
+  const handleSelectHistoryItem = useCallback((item: HistoryItem) => {
+    setContentType(item.type);
+    if (item.data) {
+      setData(item.data);
+    } else if (item.type === "url") {
+      setData({ url: item.value });
+    } else if (item.type === "text") {
+      setData({ text: item.value });
+    } else {
+      // Fallback to text mode for legacy history items saved without form snapshot
+      setContentType("text");
+      setData({ text: item.value });
+    }
+    setStyle((prev) => ({
+      ...prev,
+      fgColor: item.style.fgColor,
+      bgColor: item.style.bgColor,
+    }));
+    setGeneratedShortUrl(null);
+    setEnableTracking(false);
+    setShortUrlCopied(false);
+    setHasInteracted(true);
+    setIsGenerated(true);
+    setActiveTab("content");
+  }, []);
+
   // Batch mode handlers
   const parseBatchInput = useCallback((input: string): BatchQRItem[] => {
     const lines = input
@@ -814,14 +873,17 @@ export default function QRCodeGeneratorPage(): JSX.Element {
       .filter((line) => line.length > 0);
 
     return lines.map((line, index) => {
-      // Check if line has a label format: "label,value" or "label|value"
-      const separatorMatch = line.match(/^([^,|]+)[,|](.+)$/);
       let label = `QR ${index + 1}`;
       let value = line;
 
-      if (separatorMatch) {
-        label = separatorMatch[1].trim();
-        value = separatorMatch[2].trim();
+      // Only parse "label,value" or "label|value" when the line itself does not
+      // start with a URL scheme (avoids splitting URLs containing commas/pipes)
+      if (!/^https?:\/\//i.test(line)) {
+        const separatorMatch = line.match(/^([^,|]+)[,|](.+)$/);
+        if (separatorMatch) {
+          label = separatorMatch[1].trim();
+          value = separatorMatch[2].trim();
+        }
       }
 
       // Validate the value
@@ -913,6 +975,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
       const zip = new JSZip();
 
       const validItems = batchItems.filter((item) => item.isValid);
+      const usedFilenames = new Map<string, number>();
 
       for (let i = 0; i < validItems.length; i++) {
         const item = validItems[i];
@@ -926,8 +989,14 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         });
 
         if (blob) {
-          const filename = `${item.label.replace(/[^a-zA-Z0-9]/g, "-")}.png`;
-          zip.file(filename, blob);
+          const sanitizedBase = item.label
+            .replace(/[^a-zA-Z0-9_-]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+          const baseName = sanitizedBase || `qr-${i + 1}`;
+          const count = (usedFilenames.get(baseName) || 0) + 1;
+          usedFilenames.set(baseName, count);
+          const uniqueName = count === 1 ? baseName : `${baseName}-${count}`;
+          zip.file(`${uniqueName}.png`, blob);
         }
 
         setBatchDownloadProgress(
@@ -944,7 +1013,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
       trackToolUsage(
         "QR Code Generator",
@@ -1887,8 +1956,8 @@ export default function QRCodeGeneratorPage(): JSX.Element {
 
           {/* Right Panel - Preview (Single Mode) or Batch Preview */}
           {activeTab !== "batch" ? (
-            <div className="w-full lg:w-[380px] lg:flex-shrink-0 bg-zinc-50 dark:bg-darkOffset rounded-xl border border-zinc-200 dark:border-dark-border overflow-hidden">
-              <div className="p-4 border-b border-zinc-200 dark:border-dark-border">
+            <div className="w-full lg:w-[380px] lg:flex-shrink-0 bg-zinc-50 dark:bg-darkOffset rounded-xl border border-zinc-200 dark:border-dark-border">
+              <div className="p-4 border-b border-zinc-200 dark:border-dark-border rounded-t-xl">
                 <h2 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
                   {t("tools.qrCode.preview")}
                 </h2>
@@ -1903,7 +1972,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                       frameStyle !== "none" ? "#FFFFFF" : style.bgColor,
                   }}
                 >
-                  {isGenerated && qrValue ? (
+                  {isGenerated && qrValue && validation.isValid ? (
                     <div
                       className={`flex flex-col items-center ${
                         frameStyle === "simple"
@@ -2018,7 +2087,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                 </div>
 
                 {/* Download & Copy Buttons */}
-                {isGenerated && qrValue && (
+                {isGenerated && qrValue && validation.isValid && (
                   <div className="flex gap-2 mt-4">
                     {/* Download Dropdown */}
                     <div ref={downloadRef} className="relative flex-1">
@@ -2037,7 +2106,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                         />
                       </button>
                       {downloadDropdown && (
-                        <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg shadow-lg overflow-hidden z-10">
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg shadow-lg overflow-hidden z-20">
                           <button
                             onClick={() => handleDownload("png")}
                             className="w-full px-4 py-2.5 text-left text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 transition-colors"
@@ -2093,7 +2162,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                 )}
 
                 {/* QR Code Info */}
-                {isGenerated && qrValue && (
+                {isGenerated && qrValue && validation.isValid && (
                   <div className="mt-4 p-3 bg-zinc-100 dark:bg-dark-card rounded-lg">
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-1">
                       {t("tools.qrCode.encodedData")}
@@ -2280,27 +2349,35 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                         {history.slice(0, 5).map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-center gap-3 p-2 bg-zinc-100 dark:bg-dark-card rounded-lg group"
+                            className="flex items-center gap-2 p-2 bg-zinc-100 dark:bg-dark-card rounded-lg group hover:bg-zinc-200/70 dark:hover:bg-zinc-800/70 transition-colors"
                           >
-                            <div
-                              className="w-8 h-8 rounded flex items-center justify-center text-xs"
-                              style={{
-                                backgroundColor: item.style.bgColor,
-                                color: item.style.fgColor,
-                              }}
-                              aria-hidden="true"
-                            >
-                              {QR_TYPES.find((t) => t.id === item.type)?.icon}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate">
-                                {item.value}
-                              </p>
-                              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                                {new Date(item.timestamp).toLocaleDateString()}
-                              </p>
-                            </div>
                             <button
+                              type="button"
+                              onClick={() => handleSelectHistoryItem(item)}
+                              className="flex-1 min-w-0 flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded"
+                              aria-label={`Restore QR code for ${item.value}`}
+                            >
+                              <div
+                                className="w-8 h-8 rounded flex-shrink-0 flex items-center justify-center text-xs"
+                                style={{
+                                  backgroundColor: item.style.bgColor,
+                                  color: item.style.fgColor,
+                                }}
+                                aria-hidden="true"
+                              >
+                                {QR_TYPES.find((t) => t.id === item.type)?.icon}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate">
+                                  {item.value}
+                                </p>
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                  {new Date(item.timestamp).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => handleDeleteHistoryItem(item.id)}
                               aria-label={`Delete ${item.value} from history`}
                               className="p-2 text-zinc-400 hover:text-red-500 transition-colors"

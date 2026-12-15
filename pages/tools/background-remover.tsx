@@ -145,23 +145,59 @@ export default function BackgroundRemover() {
   const [comparisonPos, setComparisonPos] = useState(50);
   const [isDragOver, setIsDragOver] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const jobIdRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const processedImageRef = useRef<string | null>(null);
+  const lastFileRef = useRef<File | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      jobIdRef.current += 1;
+      if (processedImageRef.current) {
+        URL.revokeObjectURL(processedImageRef.current);
+        processedImageRef.current = null;
+      }
+    };
+  }, []);
 
   // Load recent colors
   useEffect(() => {
-    const saved = localStorage.getItem("bg-remover-recent-colors");
-    if (saved)
-      try {
-        setRecentColors(JSON.parse(saved));
-      } catch {}
+    try {
+      const saved = localStorage.getItem("bg-remover-recent-colors");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setRecentColors(parsed);
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   const addRecentColor = useCallback((color: string) => {
     setRecentColors((prev) => {
       const updated = [color, ...prev.filter((c) => c !== color)].slice(0, 8);
-      localStorage.setItem("bg-remover-recent-colors", JSON.stringify(updated));
+      try {
+        localStorage.setItem(
+          "bg-remover-recent-colors",
+          JSON.stringify(updated),
+        );
+      } catch {
+        // Ignore storage quota/privacy errors
+      }
       return updated;
     });
   }, []);
+
+  // Helper to load an image safely with both onload and onerror handlers
+  const loadImage = (src: string): Promise<HTMLImageElement> =>
+    new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Failed to load image"));
+      img.src = src;
+    });
 
   // File handling
   const handleFileSelect = useCallback(async (file: File) => {
@@ -170,15 +206,23 @@ export default function BackgroundRemover() {
     if (file.size > MAX_FILE_SIZE)
       return toast.error("File size must be less than 20MB");
 
+    const currentJobId = ++jobIdRef.current;
+    lastFileRef.current = file;
+
     setProcessedImage((prev) => {
       if (prev) URL.revokeObjectURL(prev);
+      processedImageRef.current = null;
       return null;
     });
     setForegroundBlob(null);
     setBackgroundType("transparent");
 
     const reader = new FileReader();
-    reader.onload = (e) => setOriginalImage(e.target?.result as string);
+    reader.onload = (e) => {
+      if (jobIdRef.current === currentJobId && isMountedRef.current) {
+        setOriginalImage(e.target?.result as string);
+      }
+    };
     reader.readAsDataURL(file);
 
     setStatus("loading");
@@ -189,10 +233,12 @@ export default function BackgroundRemover() {
 
     try {
       const { removeBackground } = await import("@imgly/background-removal");
+      if (jobIdRef.current !== currentJobId || !isMountedRef.current) return;
       setProgress({ value: 20, message: "Initializing AI model…" });
 
       const blob = await removeBackground(file, {
         progress: (key, current, total) => {
+          if (jobIdRef.current !== currentJobId || !isMountedRef.current) return;
           const base = key.includes("fetch")
             ? 30
             : key.includes("inference")
@@ -214,13 +260,18 @@ export default function BackgroundRemover() {
         output: { format: "image/png", quality: 1 },
       });
 
+      if (jobIdRef.current !== currentJobId || !isMountedRef.current) return;
+
+      const objectUrl = URL.createObjectURL(blob);
+      processedImageRef.current = objectUrl;
       setForegroundBlob(blob);
-      setProcessedImage(URL.createObjectURL(blob));
+      setProcessedImage(objectUrl);
       setStatus("done");
       setProgress({ value: 100, message: "Complete!" });
       trackToolUsage("background-remover", "process");
       toast.success("Background removed successfully!");
     } catch (error) {
+      if (jobIdRef.current !== currentJobId || !isMountedRef.current) return;
       console.error("Error:", error);
       setStatus("error");
       setProgress({ value: 0, message: "Failed" });
@@ -238,88 +289,102 @@ export default function BackgroundRemover() {
     [handleFileSelect],
   );
 
-  // Composite image with background
-  const compositeImage = useCallback(async (): Promise<Blob | null> => {
-    if (!foregroundBlob || !canvasRef.current) return null;
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+  // Composite image with background in the requested export format
+  const compositeImage = useCallback(
+    async (format: "png" | "jpg"): Promise<Blob | null> => {
+      if (!foregroundBlob || !canvasRef.current) return null;
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
 
-    const fgImg = new Image();
-    const fgUrl = URL.createObjectURL(foregroundBlob);
-    fgImg.src = fgUrl;
-    await new Promise((r) => (fgImg.onload = r));
-    URL.revokeObjectURL(fgUrl);
-    canvas.width = fgImg.width;
-    canvas.height = fgImg.height;
+      const fgUrl = URL.createObjectURL(foregroundBlob);
+      try {
+        const fgImg = await loadImage(fgUrl);
+        canvas.width = fgImg.width;
+        canvas.height = fgImg.height;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    if (backgroundType === "solid") {
-      ctx.fillStyle = backgroundColor;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      addRecentColor(backgroundColor);
-    } else if (backgroundType === "image" && backgroundImage) {
-      const bgImg = new Image();
-      bgImg.src = backgroundImage;
-      await new Promise((r) => (bgImg.onload = r));
-      const scale = Math.max(
-        canvas.width / bgImg.width,
-        canvas.height / bgImg.height,
-      );
-      ctx.drawImage(
-        bgImg,
-        (canvas.width - bgImg.width * scale) / 2,
-        (canvas.height - bgImg.height * scale) / 2,
-        bgImg.width * scale,
-        bgImg.height * scale,
-      );
-    } else if (backgroundType === "blur" && originalImage) {
-      const bgImg = new Image();
-      bgImg.src = originalImage;
-      await new Promise((r) => (bgImg.onload = r));
-      ctx.filter = `blur(${blurIntensity}px)`;
-      ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
-      ctx.filter = "none";
-    }
+        if (backgroundType === "solid") {
+          ctx.fillStyle = backgroundColor;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          addRecentColor(backgroundColor);
+        } else if (backgroundType === "image" && backgroundImage) {
+          const bgImg = await loadImage(backgroundImage);
+          const scale = Math.max(
+            canvas.width / bgImg.width,
+            canvas.height / bgImg.height,
+          );
+          ctx.drawImage(
+            bgImg,
+            (canvas.width - bgImg.width * scale) / 2,
+            (canvas.height - bgImg.height * scale) / 2,
+            bgImg.width * scale,
+            bgImg.height * scale,
+          );
+        } else if (backgroundType === "blur" && originalImage) {
+          const bgImg = await loadImage(originalImage);
+          ctx.filter = `blur(${blurIntensity}px)`;
+          ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+          ctx.filter = "none";
+        } else if (format === "jpg") {
+          // JPEG does not support alpha transparency; fill white background
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
 
-    ctx.drawImage(fgImg, 0, 0);
-    return new Promise((r) =>
-      canvas.toBlob(
-        (b) => r(b),
-        backgroundType === "transparent" ? "image/png" : "image/jpeg",
-        0.95,
-      ),
-    );
-  }, [
-    foregroundBlob,
-    backgroundType,
-    backgroundColor,
-    backgroundImage,
-    originalImage,
-    blurIntensity,
-    addRecentColor,
-  ]);
+        ctx.drawImage(fgImg, 0, 0);
+        const mimeType = format === "png" ? "image/png" : "image/jpeg";
+        return await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), mimeType, 0.95),
+        );
+      } finally {
+        URL.revokeObjectURL(fgUrl);
+      }
+    },
+    [
+      foregroundBlob,
+      backgroundType,
+      backgroundColor,
+      backgroundImage,
+      originalImage,
+      blurIntensity,
+      addRecentColor,
+    ],
+  );
 
   const handleDownload = useCallback(
     async (format: "png" | "jpg") => {
-      const blob = await compositeImage();
-      if (!blob) return;
-      const a = document.createElement("a");
-      const url = URL.createObjectURL(blob);
-      a.href = url;
-      a.download = `background-removed.${format}`;
-      a.click();
-      // Revoke object URL after a short delay to prevent memory leak
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      trackToolUsage("background-remover", `download-${format}`);
-      toast.success(`Downloaded as ${format.toUpperCase()}`);
+      try {
+        const blob = await compositeImage(format);
+        if (!blob) {
+          toast.error("Failed to generate download image");
+          return;
+        }
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = `background-removed.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        trackToolUsage("background-remover", `download-${format}`);
+        toast.success(`Downloaded as ${format.toUpperCase()}`);
+      } catch (err) {
+        console.error("Download error:", err);
+        toast.error("Failed to export image. Please try again.");
+      }
     },
     [compositeImage],
   );
 
   const handleReset = useCallback(() => {
+    jobIdRef.current += 1;
+    lastFileRef.current = null;
     setOriginalImage(null);
     setProcessedImage((prev) => {
       if (prev) URL.revokeObjectURL(prev);
+      processedImageRef.current = null;
       return null;
     });
     setForegroundBlob(null);
@@ -334,19 +399,26 @@ export default function BackgroundRemover() {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        toast.error("Please upload a valid image file");
+        e.target.value = "";
+        return;
+      }
       // Validate file size
       if (file.size > MAX_FILE_SIZE) {
         toast.error(
           `Background image too large. Max size is ${MAX_FILE_SIZE / 1024 / 1024}MB`,
         );
+        e.target.value = "";
         return;
       }
       const reader = new FileReader();
-      reader.onload = (e) => {
-        setBackgroundImage(e.target?.result as string);
+      reader.onload = (ev) => {
+        setBackgroundImage(ev.target?.result as string);
         setBackgroundType("image");
       };
       reader.readAsDataURL(file);
+      e.target.value = "";
     },
     [],
   );
@@ -659,6 +731,49 @@ export default function BackgroundRemover() {
               <p className="text-sm tabular-nums text-gray-400 mt-2">
                 {Math.round(progress.value)}%
               </p>
+            </motion.div>
+          ) : status === "error" ? (
+            /* Error State */
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              role="alert"
+              className="bg-white dark:bg-dark-card rounded-2xl shadow-lg border border-red-200 dark:border-red-900/50 p-12 text-center"
+            >
+              <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
+                <RefreshIcon
+                  className="w-8 h-8 text-red-600 dark:text-red-400"
+                  aria-hidden="true"
+                />
+              </div>
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 font-display">
+                Background removal failed
+              </h3>
+              <p className="text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto">
+                We couldn&apos;t process this image. Please try again or choose
+                a different PNG, JPG, or WebP image.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {lastFileRef.current && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      lastFileRef.current &&
+                      handleFileSelect(lastFileRef.current)
+                    }
+                    className="px-6 py-2.5 bg-violet-600 text-white font-medium rounded-xl hover:bg-violet-700 transition-colors"
+                  >
+                    Retry
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="px-6 py-2.5 border border-gray-300 dark:border-dark-border text-gray-700 dark:text-gray-300 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-dark-border transition-colors"
+                >
+                  Upload Another Image
+                </button>
+              </div>
             </motion.div>
           ) : (
             /* Result */

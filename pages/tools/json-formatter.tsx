@@ -199,6 +199,7 @@ export default function JsonFormatterPage(): JSX.Element {
   const [output, setOutput] = useState("");
   const [indent, setIndent] = useState<number | "tab">(2);
   const [copied, setCopied] = useState(false);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const hasTrackedUsage = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -211,6 +212,7 @@ export default function JsonFormatterPage(): JSX.Element {
   }, [input]);
 
   // Computed values
+  const isValidationSynced = input === debouncedInput;
   const validation = useMemo(
     () => validateJson(debouncedInput),
     [debouncedInput],
@@ -236,22 +238,35 @@ export default function JsonFormatterPage(): JSX.Element {
   );
 
   const handleFormat = useCallback(() => {
-    if (!input.trim() || !validation.isValid) return;
+    if (!input.trim()) return;
+    // Validate current input synchronously so fast clicks after paste never succeed on invalid JSON
+    const liveValidation = validateJson(input);
+    setDebouncedInput(input);
+    if (!liveValidation.isValid) {
+      toast.error(liveValidation.error || t("tools.jsonFormatter.invalid"));
+      return;
+    }
 
     const formatted = formatJson(input, indent);
     setOutput(formatted);
     trackToolUsage("JSON Formatter", "format");
     toast.success(t("tools.jsonFormatter.successFormatted"));
-  }, [input, indent, validation.isValid, t]);
+  }, [input, indent, t]);
 
   const handleMinify = useCallback(() => {
-    if (!input.trim() || !validation.isValid) return;
+    if (!input.trim()) return;
+    const liveValidation = validateJson(input);
+    setDebouncedInput(input);
+    if (!liveValidation.isValid) {
+      toast.error(liveValidation.error || t("tools.jsonFormatter.invalid"));
+      return;
+    }
 
     const minified = minifyJson(input);
     setOutput(minified);
     trackToolUsage("JSON Formatter", "minify");
     toast.success(t("tools.jsonFormatter.successMinified"));
-  }, [input, validation.isValid, t]);
+  }, [input, t]);
 
   const handleCopy = useCallback(() => {
     const textToCopy = output || input;
@@ -274,6 +289,7 @@ export default function JsonFormatterPage(): JSX.Element {
     try {
       const clipboardText = await navigator.clipboard.readText();
       setInput(clipboardText);
+      setDebouncedInput(clipboardText);
       setOutput("");
       textareaRef.current?.focus();
       if (clipboardText) {
@@ -290,13 +306,16 @@ export default function JsonFormatterPage(): JSX.Element {
 
   const handleClear = useCallback(() => {
     setInput("");
+    setDebouncedInput("");
     setOutput("");
     textareaRef.current?.focus();
   }, []);
 
   const handleSampleClick = useCallback(
     (sampleKey: keyof typeof SAMPLE_JSON) => {
-      setInput(SAMPLE_JSON[sampleKey]);
+      const sample = SAMPLE_JSON[sampleKey];
+      setInput(sample);
+      setDebouncedInput(sample);
       setOutput("");
     },
     [],
@@ -314,37 +333,68 @@ export default function JsonFormatterPage(): JSX.Element {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
     toast.success(t("tools.jsonFormatter.successDownloaded"));
     trackToolUsage("JSON Formatter", "download");
   }, [input, output, t]);
 
-  const handleFileUpload = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-
-      if (!file.name.endsWith(".json") && file.type !== "application/json") {
+  const loadJsonFile = useCallback(
+    (file: File) => {
+      if (
+        !file.name.toLowerCase().endsWith(".json") &&
+        file.type !== "application/json"
+      ) {
         toast.error(t("tools.jsonFormatter.errorInvalidFile"));
         return;
       }
 
       const reader = new FileReader();
       reader.onload = (event) => {
-        const content = event.target?.result as string;
+        const content = (event.target?.result as string) || "";
         setInput(content);
+        setDebouncedInput(content);
         setOutput("");
         toast.success(t("tools.jsonFormatter.successFileLoaded"));
         trackToolUsage("JSON Formatter", "file_upload");
       };
+      reader.onerror = () => {
+        toast.error(t("tools.jsonFormatter.errorInvalidFile"));
+      };
       reader.readAsText(file);
+    },
+    [t],
+  );
 
-      // Reset input
+  const handleFileUpload = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) loadJsonFile(file);
       if (fileInputRef.current) {
         fileInputRef.current.value = "";
       }
     },
-    [t],
+    [loadJsonFile],
+  );
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingFile(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+    setIsDraggingFile(false);
+  }, []);
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDraggingFile(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file) loadJsonFile(file);
+    },
+    [loadJsonFile],
   );
 
   // Router & Locale
@@ -761,7 +811,16 @@ export default function JsonFormatterPage(): JSX.Element {
             {/* Editor Area */}
             <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-dark-border">
               {/* Input */}
-              <div className="relative">
+              <div
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`relative transition-colors ${
+                  isDraggingFile
+                    ? "bg-violet-50/70 dark:bg-violet-900/20 ring-2 ring-inset ring-violet-500"
+                    : ""
+                }`}
+              >
                 <div className="absolute top-3 left-4 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
                   {t("tools.jsonFormatter.input")}
                 </div>
@@ -775,8 +834,8 @@ export default function JsonFormatterPage(): JSX.Element {
                   className="w-full h-64 sm:h-80 lg:h-[500px] pt-10 px-4 pb-4 bg-transparent text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 resize-none font-mono text-sm"
                 />
 
-                {/* Validation indicator */}
-                {input.trim() && (
+                {/* Validation indicator (only displayed once debounce matches current input) */}
+                {input.trim() && isValidationSynced && (
                   <div
                     role="status"
                     aria-live="polite"

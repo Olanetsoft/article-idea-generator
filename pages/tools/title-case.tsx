@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useMemo } from "react";
+import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -178,6 +178,14 @@ export default function TitleCasePage(): JSX.Element {
     [],
   );
 
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const handleCopy = useCallback(
     (id: string, text: string) => {
       if (!text.trim()) return;
@@ -188,7 +196,8 @@ export default function TitleCasePage(): JSX.Element {
           setCopiedId(id);
           toast.success(t("tools.titleCase.successCopied"));
           trackToolUsage("Title Case Converter", `copy_${id}`);
-          setTimeout(() => setCopiedId(null), 2000);
+          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+          copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
         })
         .catch(() => {
           toast.error("Failed to copy to clipboard");
@@ -210,7 +219,8 @@ export default function TitleCasePage(): JSX.Element {
         setCopiedId("all");
         toast.success(t("tools.titleCase.successAllCopied"));
         trackToolUsage("Title Case Converter", "copy_all");
-        setTimeout(() => setCopiedId(null), 2000);
+        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopiedId(null), 2000);
       })
       .catch(() => {
         toast.error("Failed to copy to clipboard");
