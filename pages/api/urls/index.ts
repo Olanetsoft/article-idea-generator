@@ -1,5 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { createApiClient } from "@/lib/supabase/server";
+import {
+  createApiClient,
+  createServiceRoleClient,
+  isServiceRoleConfigured,
+} from "@/lib/supabase/server";
 import type { InsertShortUrl, ShortUrl } from "@/types/database";
 import { nanoid } from "nanoid";
 import { extractTitleFromUrl, isValidUrl, getClientIP } from "@/lib/url-utils";
@@ -8,6 +12,7 @@ import {
   getRateLimitHeaders,
   RateLimits,
 } from "@/lib/rate-limit";
+import { MAX_URL_LENGTH, MAX_TITLE_LENGTH } from "@/lib/analytics/constants";
 
 // Generate a short code
 function generateShortCode(length: number = 6): string {
@@ -15,6 +20,16 @@ function generateShortCode(length: number = 6): string {
 }
 
 const SHORT_URL_BASE = "https://aigl.ink/r";
+const SHORT_URL_HOSTS = new Set(["aigl.ink", "www.aigl.ink"]);
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function singleQueryParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (value === undefined) return undefined;
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -39,7 +54,6 @@ export default async function handler(
     );
     const rateLimit = checkRateLimit(ip, RateLimits.createUrl);
 
-    // Set rate limit headers
     const rateLimitHeaders = getRateLimitHeaders(rateLimit);
     Object.entries(rateLimitHeaders).forEach(([key, value]) => {
       res.setHeader(key, value);
@@ -52,68 +66,124 @@ export default async function handler(
       });
     }
 
-    const { originalUrl, title, expiresAt } = req.body;
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ error: "Invalid request body" });
+    }
 
-    if (!originalUrl) {
+    const { originalUrl, title, expiresAt } = req.body as Record<
+      string,
+      unknown
+    >;
+
+    if (typeof originalUrl !== "string" || !originalUrl.trim()) {
       return res.status(400).json({ error: "Original URL is required" });
     }
 
-    if (!isValidUrl(originalUrl)) {
+    const trimmedUrl = originalUrl.trim();
+    if (trimmedUrl.length > MAX_URL_LENGTH) {
+      return res.status(400).json({
+        error: `URL must be under ${MAX_URL_LENGTH} characters`,
+      });
+    }
+
+    if (!isValidUrl(trimmedUrl)) {
       return res.status(400).json({ error: "Invalid URL format" });
     }
 
-    // Generate unique code
-    let code = generateShortCode();
-    let attempts = 0;
+    // Prevent self-shortening redirect loops
+    try {
+      const parsed = new URL(trimmedUrl);
+      if (SHORT_URL_HOSTS.has(parsed.hostname.toLowerCase())) {
+        return res
+          .status(400)
+          .json({ error: "Cannot shorten an already shortened aigl.ink URL" });
+      }
+    } catch {
+      return res.status(400).json({ error: "Invalid URL format" });
+    }
+
+    // Validate optional title
+    let sanitizedTitle: string;
+    if (typeof title === "string" && title.trim()) {
+      sanitizedTitle = title.trim().slice(0, MAX_TITLE_LENGTH);
+    } else {
+      sanitizedTitle = extractTitleFromUrl(trimmedUrl).slice(
+        0,
+        MAX_TITLE_LENGTH,
+      );
+    }
+
+    // Validate optional expiresAt
+    let validatedExpiresAt: string | null = null;
+    if (expiresAt !== undefined && expiresAt !== null && expiresAt !== "") {
+      if (typeof expiresAt !== "string") {
+        return res.status(400).json({ error: "Invalid expiration date" });
+      }
+      const parsedExpiry = new Date(expiresAt);
+      if (
+        Number.isNaN(parsedExpiry.getTime()) ||
+        parsedExpiry.getTime() <= Date.now()
+      ) {
+        return res
+          .status(400)
+          .json({ error: "Expiration date must be a valid future timestamp" });
+      }
+      validatedExpiresAt = parsedExpiry.toISOString();
+    }
+
+    // Authenticated users write via RLS client; anonymous creations use service role
+    // so RLS stays strict (auth.uid() IS NOT NULL) while public rate-limited creation works.
+    const writeClient =
+      !user && isServiceRoleConfigured() ? createServiceRoleClient() : supabase;
+
+    // Insert with collision retry on Postgres unique violation (23505) to avoid TOCTOU races
     const maxAttempts = 5;
+    let created: ShortUrl | null = null;
+    let lastError: unknown = null;
 
-    // Make sure code is unique
-    while (attempts < maxAttempts) {
-      const { data: existing } = await supabase
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const code = generateShortCode();
+      const newUrl: InsertShortUrl = {
+        code,
+        original_url: trimmedUrl,
+        title: sanitizedTitle,
+        user_id: user?.id || null,
+        expires_at: validatedExpiresAt,
+      };
+
+      const { data, error } = await writeClient
         .from("short_urls")
-        .select("id")
-        .eq("code", code)
-        .single();
+        .insert(newUrl as never)
+        .select()
+        .single<ShortUrl>();
 
-      if (!existing) break;
-      code = generateShortCode();
-      attempts++;
+      if (!error && data) {
+        created = data;
+        break;
+      }
+
+      // Retry only on unique code collision
+      if (error && (error as { code?: string }).code === "23505") {
+        lastError = error;
+        continue;
+      }
+
+      lastError = error;
+      break;
     }
 
-    if (attempts >= maxAttempts) {
-      return res.status(500).json({ error: "Failed to generate unique code" });
-    }
-
-    const newUrl: InsertShortUrl = {
-      code,
-      original_url: originalUrl,
-      title: title || extractTitleFromUrl(originalUrl),
-      user_id: user?.id || null, // Associate with user if logged in
-      expires_at: expiresAt || null,
-    };
-
-    const { data, error } = await supabase
-      .from("short_urls")
-      .insert(newUrl as any)
-      .select()
-      .single<ShortUrl>();
-
-    if (error) {
-      console.error("Error creating short URL:", error);
-      return res.status(500).json({ error: "Failed to create short URL" });
-    }
-
-    if (!data) {
+    if (!created) {
+      console.error("Error creating short URL:", lastError);
       return res.status(500).json({ error: "Failed to create short URL" });
     }
 
     return res.status(201).json({
-      id: data.id,
-      code: data.code,
-      shortUrl: `${SHORT_URL_BASE}/${data.code}`,
-      originalUrl: data.original_url,
-      title: data.title,
-      createdAt: data.created_at,
+      id: created.id,
+      code: created.code,
+      shortUrl: `${SHORT_URL_BASE}/${created.code}`,
+      originalUrl: created.original_url,
+      title: created.title,
+      createdAt: created.created_at,
     });
   }
 
@@ -128,16 +198,24 @@ export default async function handler(
       });
     }
 
-    // Enforce max limit to prevent memory issues
-    const limit = Math.min(Number(req.query.limit) || 50, 100);
-    const offset = Number(req.query.offset) || 0;
+    // Clamp limit to [1, 100] and offset >= 0 to prevent negative range 500s
+    const parsedLimit = Number(singleQueryParam(req.query.limit));
+    const parsedOffset = Number(singleQueryParam(req.query.offset));
+    const limit =
+      Number.isFinite(parsedLimit) && parsedLimit >= 1
+        ? Math.min(Math.floor(parsedLimit), 100)
+        : 50;
+    const offset =
+      Number.isFinite(parsedOffset) && parsedOffset >= 0
+        ? Math.floor(parsedOffset)
+        : 0;
 
     const { data, error, count } = await supabase
       .from("short_urls")
       .select("*", { count: "exact" })
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .range(Number(offset), Number(offset) + Number(limit) - 1)
+      .range(offset, offset + limit - 1)
       .returns<ShortUrl[]>();
 
     if (error) {
@@ -145,8 +223,31 @@ export default async function handler(
       return res.status(500).json({ error: "Failed to fetch URLs" });
     }
 
+    const rows = data || [];
+
+    // Compute per-URL QR scan counts in a single batch query
+    const qrCounts = new Map<string, number>();
+    if (rows.length > 0) {
+      const ids = rows.map((r) => r.id);
+      const { data: qrEvents } = await supabase
+        .from("click_events")
+        .select("short_url_id")
+        .in("short_url_id", ids)
+        .eq("source_type", "qr")
+        .returns<Array<{ short_url_id: string }>>();
+
+      if (qrEvents) {
+        for (const ev of qrEvents) {
+          qrCounts.set(
+            ev.short_url_id,
+            (qrCounts.get(ev.short_url_id) || 0) + 1,
+          );
+        }
+      }
+    }
+
     return res.status(200).json({
-      urls: (data || []).map((url) => ({
+      urls: rows.map((url) => ({
         id: url.id,
         code: url.code,
         shortUrl: `${SHORT_URL_BASE}/${url.code}`,
@@ -157,6 +258,7 @@ export default async function handler(
         isActive: url.is_active,
         totalClicks: url.total_clicks,
         uniqueClicks: url.unique_clicks,
+        qrScanCount: qrCounts.get(url.id) || 0,
       })),
       total: count,
     });
@@ -164,28 +266,44 @@ export default async function handler(
 
   // =========================================================================
   // DELETE: Delete a URL (AUTH REQUIRED - must own the URL)
+  // Supports ?id=<uuid> (primary) or ?code=<code> (backward-compatible)
   // =========================================================================
   if (req.method === "DELETE") {
-    // Delete a URL
     if (!user) {
       return res.status(401).json({ error: "Authentication required" });
     }
 
-    const { id } = req.query;
+    const id = singleQueryParam(req.query.id);
+    const code = singleQueryParam(req.query.code);
 
-    if (!id) {
+    if (!id && !code) {
       return res.status(400).json({ error: "URL ID is required" });
     }
 
-    const { error } = await supabase
+    if (id && !UUID_REGEX.test(id)) {
+      return res.status(400).json({ error: "Invalid URL ID format" });
+    }
+
+    let deleteQuery = supabase
       .from("short_urls")
-      .delete()
-      .eq("id", id)
+      .delete({ count: "exact" })
       .eq("user_id", user.id);
+
+    if (id) {
+      deleteQuery = deleteQuery.eq("id", id);
+    } else if (code) {
+      deleteQuery = deleteQuery.eq("code", code);
+    }
+
+    const { error, count } = await deleteQuery;
 
     if (error) {
       console.error("Error deleting URL:", error);
       return res.status(500).json({ error: "Failed to delete URL" });
+    }
+
+    if (!count) {
+      return res.status(404).json({ error: "URL not found" });
     }
 
     return res.status(200).json({ success: true });

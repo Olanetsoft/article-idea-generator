@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Head from "next/head";
+import { sanitizeRedirectPath } from "@/lib/redirect-utils";
 
 export default function AuthRedirectPage() {
   const [hasRedirected, setHasRedirected] = useState(false);
@@ -11,9 +12,15 @@ export default function AuthRedirectPage() {
     // Redirect immediately - don't wait for auth state
     // The target page will detect the session from cookies
     const timer = setTimeout(() => {
-      const redirectTo = localStorage.getItem("auth_redirect") || "/tools";
-      localStorage.removeItem("auth_redirect");
+      let storedPath: string | null = null;
+      try {
+        storedPath = localStorage.getItem("auth_redirect");
+        localStorage.removeItem("auth_redirect");
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
 
+      const redirectTo = sanitizeRedirectPath(storedPath, "/tools");
       setHasRedirected(true);
 
       // Force a full page reload to ensure auth state is fresh

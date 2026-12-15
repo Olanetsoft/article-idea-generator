@@ -1,6 +1,13 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { createApiClient } from "@/lib/supabase/server";
 import { nanoid } from "nanoid";
+import { SITE_URL } from "@/lib/constants";
+import { getClientIP } from "@/lib/url-utils";
+import {
+  checkRateLimit,
+  getRateLimitHeaders,
+  RateLimits,
+} from "@/lib/rate-limit";
 
 interface ShareToken {
   token: string;
@@ -15,10 +22,35 @@ interface ShortUrlRow {
   code: string;
 }
 
+const MAX_EXPIRES_IN_HOURS = 8760; // 1 year
+
+function getCanonicalBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
+  return configured.replace(/\/+$/, "");
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
+  // Rate limiting - 15 requests per minute per IP
+  const ip = getClientIP(
+    req.headers as Record<string, string | string[] | undefined>,
+    req.socket.remoteAddress,
+  );
+  const rateLimit = checkRateLimit(ip, RateLimits.share);
+  const rateLimitHeaders = getRateLimitHeaders(rateLimit);
+  Object.entries(rateLimitHeaders).forEach(([key, value]) => {
+    res.setHeader(key, value);
+  });
+
+  if (!rateLimit.success) {
+    return res.status(429).json({
+      error: "Too many requests. Please try again later.",
+      retryAfter: Math.ceil((rateLimit.resetTime - Date.now()) / 1000),
+    });
+  }
+
   const supabase = createApiClient(req, res);
   const { code } = req.query;
 
@@ -52,23 +84,35 @@ export default async function handler(
     return res.status(403).json({ error: "You do not own this URL" });
   }
 
+  const baseUrl = getCanonicalBaseUrl();
+
   // POST: Create a new share token
   if (req.method === "POST") {
-    const { expiresIn } = req.body || {}; // expiresIn in hours (optional)
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : {};
+    const { expiresIn } = body;
 
-    // Generate a unique token
-    const token = nanoid(21);
-
-    // Calculate expiration if provided
+    // Calculate expiration if provided (must be finite positive number <= 1 year)
     let expiresAt: string | null = null;
-    if (expiresIn && typeof expiresIn === "number" && expiresIn > 0) {
-      const expirationDate = new Date();
-      expirationDate.setHours(expirationDate.getHours() + expiresIn);
+    if (expiresIn !== undefined && expiresIn !== null) {
+      if (
+        typeof expiresIn !== "number" ||
+        !Number.isFinite(expiresIn) ||
+        expiresIn <= 0 ||
+        expiresIn > MAX_EXPIRES_IN_HOURS
+      ) {
+        return res.status(400).json({
+          error: `expiresIn must be between 1 and ${MAX_EXPIRES_IN_HOURS} hours`,
+        });
+      }
+      const expirationDate = new Date(Date.now() + expiresIn * 60 * 60 * 1000);
       expiresAt = expirationDate.toISOString();
     }
 
-    // Create the share token
-    // Note: analytics_share_tokens table types may not be generated yet
+    const token = nanoid(21);
+
     const shareTable = supabase.from("analytics_share_tokens");
     const insertData = {
       short_url_id: shortUrl.id,
@@ -89,10 +133,6 @@ export default async function handler(
     }
 
     const shareToken = shareTokenData as ShareToken;
-
-    // Build the share URL
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL || `https://${req.headers.host}`;
     const shareUrl = `${baseUrl}/analytics/shared/${token}`;
 
     return res.status(201).json({
@@ -119,8 +159,6 @@ export default async function handler(
       return res.status(500).json({ error: "Failed to fetch share tokens" });
     }
 
-    const baseUrl =
-      process.env.NEXT_PUBLIC_BASE_URL || `https://${req.headers.host}`;
     const tokensWithUrls = (tokens as ShareToken[]).map((t) => ({
       ...t,
       shareUrl: `${baseUrl}/analytics/shared/${t.token}`,
@@ -131,9 +169,13 @@ export default async function handler(
 
   // DELETE: Revoke a share token
   if (req.method === "DELETE") {
-    const { token } = req.body || {};
+    const body =
+      req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : {};
+    const { token } = body;
 
-    if (!token) {
+    if (typeof token !== "string" || !token.trim()) {
       return res.status(400).json({ error: "Token is required" });
     }
 
@@ -144,7 +186,7 @@ export default async function handler(
         .eq("short_url_id" as never, shortUrl.id) as ReturnType<
         typeof shareTable.delete
       >
-    ).eq("token" as never, token);
+    ).eq("token" as never, token.trim());
 
     if (deleteError) {
       console.error("Error deleting share token:", deleteError);

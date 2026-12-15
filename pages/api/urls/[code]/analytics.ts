@@ -7,23 +7,22 @@ import {
   RateLimits,
 } from "@/lib/rate-limit";
 
-// Helper to group and count items
+// Prototype-safe helper to group and count items
 function groupAndCount<T>(
   items: T[],
   keyFn: (item: T) => string | null,
   defaultKey = "Unknown",
 ): Array<{ name: string; count: number }> {
-  const counts: Record<string, number> = {};
+  const counts = new Map<string, number>();
   items.forEach((item) => {
     const key = keyFn(item) || defaultKey;
-    counts[key] = (counts[key] || 0) + 1;
+    counts.set(key, (counts.get(key) || 0) + 1);
   });
-  return Object.entries(counts)
+  return Array.from(counts.entries())
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
 }
 
-// Type for the short URL data we need
 interface ShortUrlData {
   id: string;
   user_id: string | null;
@@ -35,11 +34,11 @@ interface ShortUrlData {
   unique_clicks: number;
 }
 
-// Type for click events
 interface ClickEvent {
   id: string;
   short_url_id: string;
   timestamp: string;
+  fingerprint: string | null;
   ip_hash: string | null;
   user_agent: string | null;
   referrer: string | null;
@@ -53,6 +52,13 @@ interface ClickEvent {
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
+}
+
+function singleQueryParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (value === undefined) return undefined;
+  return Array.isArray(value) ? value[0] : value;
 }
 
 export default async function handler(
@@ -70,7 +76,6 @@ export default async function handler(
   );
   const rateLimit = checkRateLimit(ip, RateLimits.analytics);
 
-  // Set rate limit headers
   const rateLimitHeaders = getRateLimitHeaders(rateLimit);
   Object.entries(rateLimitHeaders).forEach(([key, value]) => {
     res.setHeader(key, value);
@@ -84,50 +89,48 @@ export default async function handler(
   }
 
   const supabase = createApiClient(req, res);
-  const { code, period = "30d" } = req.query;
+  const code = singleQueryParam(req.query.code);
+  const period = singleQueryParam(req.query.period) || "30d";
 
-  if (!code || typeof code !== "string") {
+  if (!code) {
     return res.status(400).json({ error: "URL code is required" });
   }
 
-  // Get the short URL
+  // Authenticate FIRST so unauthenticated callers cannot enumerate short codes
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return res.status(401).json({
+      error: "Sign in to view analytics for your links",
+    });
+  }
+
+  // Get the short URL and verify ownership
   const { data: shortUrl, error: urlError } = await supabase
     .from("short_urls")
     .select(
       "id, user_id, code, original_url, title, created_at, total_clicks, unique_clicks",
     )
     .eq("code", code)
+    .eq("user_id", user.id)
     .single<ShortUrlData>();
 
   if (urlError || !shortUrl) {
     return res.status(404).json({ error: "Short URL not found" });
   }
 
-  // Check if user owns this URL
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const isOwner = user && shortUrl.user_id === user.id;
-
-  // Basic stats - available to URL owner only
-  // (Public stats would be a privacy concern)
-  if (!isOwner) {
-    return res.status(401).json({
-      error: "Sign in to view analytics for your links",
-      code: shortUrl.code,
-    });
-  }
-
   // Calculate date range based on period parameter
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let startDate: Date;
+  let endDate: Date | null = null;
   let previousPeriodStart: Date;
   let previousPeriodEnd: Date;
 
-  // Handle custom date range
-  const { startDate: customStart, endDate: customEnd } = req.query;
+  const customStart = singleQueryParam(req.query.startDate);
+  const customEnd = singleQueryParam(req.query.endDate);
 
   switch (period) {
     case "7d":
@@ -153,9 +156,29 @@ export default async function handler(
       break;
     case "custom":
       if (customStart && customEnd) {
-        startDate = new Date(customStart as string);
-        const endDate = new Date(customEnd as string);
-        const periodLength = endDate.getTime() - startDate.getTime();
+        const parsedStart = new Date(customStart);
+        const parsedEnd = new Date(customEnd);
+        if (
+          Number.isNaN(parsedStart.getTime()) ||
+          Number.isNaN(parsedEnd.getTime())
+        ) {
+          return res.status(400).json({ error: "Invalid custom date range" });
+        }
+        // Include the entire end day when a YYYY-MM-DD date string is supplied
+        if (/^\d{4}-\d{2}-\d{2}$/.test(customEnd)) {
+          parsedEnd.setUTCHours(23, 59, 59, 999);
+        }
+        if (parsedEnd.getTime() < parsedStart.getTime()) {
+          return res
+            .status(400)
+            .json({ error: "End date must be on or after start date" });
+        }
+        startDate = parsedStart;
+        endDate = parsedEnd;
+        const periodLength = Math.max(
+          24 * 60 * 60 * 1000,
+          parsedEnd.getTime() - parsedStart.getTime(),
+        );
         previousPeriodEnd = startDate;
         previousPeriodStart = new Date(startDate.getTime() - periodLength);
       } else {
@@ -173,14 +196,19 @@ export default async function handler(
       previousPeriodStart = new Date(0);
   }
 
-  // Get click events with pagination to prevent memory issues
-  // Limit to 10,000 most recent events for analytics computation
+  // Get click events with cap to prevent memory issues
   const MAX_EVENTS = 10000;
-  const { data: clicks, error: clicksError } = await supabase
+  let clicksQuery = supabase
     .from("click_events")
     .select("*")
     .eq("short_url_id", shortUrl.id)
-    .gte("timestamp", startDate.toISOString())
+    .gte("timestamp", startDate.toISOString());
+
+  if (endDate) {
+    clicksQuery = clicksQuery.lte("timestamp", endDate.toISOString());
+  }
+
+  const { data: clicks, error: clicksError } = await clicksQuery
     .order("timestamp", { ascending: false })
     .limit(MAX_EVENTS)
     .returns<ClickEvent[]>();
@@ -189,13 +217,11 @@ export default async function handler(
     console.error("Error fetching clicks:", clicksError);
     return res.status(500).json({
       error: "Error fetching click analytics",
-      details: String(clicksError.message || clicksError),
     });
   }
 
   const clickEvents: ClickEvent[] = clicks || [];
 
-  // Use helper for grouping
   const topCountries = groupAndCount(clickEvents, (c) => c.country).slice(
     0,
     10,
@@ -217,17 +243,16 @@ export default async function handler(
     "Direct",
   ).slice(0, 10);
 
-  // Clicks by day (last 30 days)
-  const clicksByDay: Record<string, number> = {};
+  // Clicks by day
+  const clicksByDay = new Map<string, number>();
   clickEvents.forEach((c) => {
     const day = new Date(c.timestamp).toISOString().split("T")[0];
-    clicksByDay[day] = (clicksByDay[day] || 0) + 1;
+    clicksByDay.set(day, (clicksByDay.get(day) || 0) + 1);
   });
-  const timeline = Object.entries(clicksByDay)
-    .map(([date, clicks]) => ({ date, clicks }))
+  const timeline = Array.from(clicksByDay.entries())
+    .map(([date, count]) => ({ date, clicks: count }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Recent clicks
   const recentClicks = clickEvents.slice(0, 20).map((c) => ({
     timestamp: c.timestamp,
     country: c.country,
@@ -242,10 +267,8 @@ export default async function handler(
     utmCampaign: c.utm_campaign,
   }));
 
-  // Calculate QR scans from sourceBreakdown
   const qrScans = clickEvents.filter((c) => c.source_type === "qr").length;
 
-  // UTM breakdowns
   const utmSources = groupAndCount(
     clickEvents.filter((c) => c.utm_source),
     (c) => c.utm_source,
@@ -259,16 +282,18 @@ export default async function handler(
     (c) => c.utm_campaign,
   );
 
-  // Hourly distribution (0-23)
-  const hourlyClicks: Record<number, number> = {};
-  for (let i = 0; i < 24; i++) hourlyClicks[i] = 0;
+  // Hourly distribution (0-23 UTC)
+  const hourlyClicks = new Array<number>(24).fill(0);
   clickEvents.forEach((c) => {
-    const hour = new Date(c.timestamp).getHours();
-    hourlyClicks[hour] = (hourlyClicks[hour] || 0) + 1;
+    const hour = new Date(c.timestamp).getUTCHours();
+    if (hour >= 0 && hour < 24) {
+      hourlyClicks[hour] += 1;
+    }
   });
-  const hourlyDistribution = Object.entries(hourlyClicks)
-    .map(([hour, clicks]) => ({ hour: parseInt(hour), clicks }))
-    .sort((a, b) => a.hour - b.hour);
+  const hourlyDistribution = hourlyClicks.map((count, hour) => ({
+    hour,
+    clicks: count,
+  }));
 
   // Calculate trend (compare with previous period)
   let clicksTrend: number | undefined;
@@ -289,17 +314,28 @@ export default async function handler(
         ((clickEvents.length - previousPeriodClicks) / previousPeriodClicks) *
         100;
     } else if (clickEvents.length > 0) {
-      clicksTrend = 100; // New clicks with no previous data
+      clicksTrend = 100;
     }
   }
+
+  // Keep totalClicks/uniqueClicks consistent with the selected period
+  const totalClicks =
+    period === "all"
+      ? Math.max(shortUrl.total_clicks, clickEvents.length)
+      : clickEvents.length;
+  const uniqueClicks =
+    period === "all"
+      ? shortUrl.unique_clicks
+      : new Set(clickEvents.map((e) => e.fingerprint || e.ip_hash || e.id))
+          .size;
 
   return res.status(200).json({
     code: shortUrl.code,
     originalUrl: shortUrl.original_url,
     title: shortUrl.title,
     createdAt: shortUrl.created_at,
-    totalClicks: shortUrl.total_clicks,
-    uniqueClicks: shortUrl.unique_clicks,
+    totalClicks,
+    uniqueClicks,
     qrScans,
     previousPeriodClicks,
     clicksTrend,

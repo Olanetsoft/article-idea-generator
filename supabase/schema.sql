@@ -29,7 +29,11 @@ CREATE POLICY "Users can update own profile" ON public.profiles
 
 -- Function to handle new user creation
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, full_name, avatar_url)
   VALUES (
@@ -40,7 +44,7 @@ BEGIN
   );
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 -- Trigger for new user creation
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
@@ -73,17 +77,19 @@ CREATE INDEX IF NOT EXISTS idx_short_urls_user_id ON public.short_urls(user_id);
 ALTER TABLE public.short_urls ENABLE ROW LEVEL SECURITY;
 
 -- Short URLs policies
--- Anyone can read active short URLs (needed for redirects)
-CREATE POLICY "Anyone can read active short URLs" ON public.short_urls
-  FOR SELECT USING (is_active = TRUE);
+-- NOTE: Direct public SELECT on short_urls is intentionally omitted to prevent
+-- table-wide enumeration of user_id, codes, and click counts. Public redirect
+-- lookups use resolve_short_url(url_code) or server-side service_role queries.
+DROP POLICY IF EXISTS "Anyone can read active short URLs" ON public.short_urls;
 
 -- Users can read all their own URLs
 CREATE POLICY "Users can read own URLs" ON public.short_urls
   FOR SELECT USING (auth.uid() = user_id);
 
--- Users can create URLs (authenticated users only - user_id must match)
+-- Users can create URLs (authenticated users only - user_id must match;
+-- anonymous public URL creation is performed server-side via service_role with rate limiting)
 CREATE POLICY "Authenticated users can create URLs" ON public.short_urls
-  FOR INSERT WITH CHECK (auth.uid() IS NOT NULL AND (user_id IS NULL OR auth.uid() = user_id));
+  FOR INSERT WITH CHECK (auth.uid() IS NOT NULL AND auth.uid() = user_id);
 
 -- Users can update their own URLs
 CREATE POLICY "Users can update own URLs" ON public.short_urls
@@ -92,6 +98,36 @@ CREATE POLICY "Users can update own URLs" ON public.short_urls
 -- Users can delete their own URLs
 CREATE POLICY "Users can delete own URLs" ON public.short_urls
   FOR DELETE USING (auth.uid() = user_id);
+
+-- Narrow public lookup RPC for resolving a single active, unexpired short code
+-- without exposing user_id or allowing full-table enumeration.
+CREATE OR REPLACE FUNCTION public.resolve_short_url(url_code TEXT)
+RETURNS TABLE (
+  id UUID,
+  original_url TEXT,
+  title TEXT,
+  expires_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  RETURN QUERY
+  SELECT
+    s.id,
+    s.original_url,
+    s.title,
+    s.expires_at
+  FROM public.short_urls s
+  WHERE s.code = url_code
+    AND s.is_active = TRUE
+    AND (s.expires_at IS NULL OR s.expires_at > NOW())
+  LIMIT 1;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.resolve_short_url(TEXT) TO anon, authenticated, service_role;
 
 -- ============================================================================
 -- CLICK EVENTS TABLE
@@ -132,9 +168,10 @@ CREATE INDEX IF NOT EXISTS idx_click_events_source_type ON public.click_events(s
 ALTER TABLE public.click_events ENABLE ROW LEVEL SECURITY;
 
 -- Click events policies
--- Anyone can insert click events (for tracking)
-CREATE POLICY "Anyone can insert click events" ON public.click_events
-  FOR INSERT WITH CHECK (TRUE);
+-- NOTE: Direct public INSERT is intentionally disabled so unauthenticated callers
+-- cannot forge analytics rows via PostgREST. Click inserts happen exclusively
+-- server-side in /api/urls/track using the service_role key with rate limiting.
+DROP POLICY IF EXISTS "Anyone can insert click events" ON public.click_events;
 
 -- Users can read click events for their own URLs
 CREATE POLICY "Users can read own URL click events" ON public.click_events
@@ -157,15 +194,19 @@ CREATE OR REPLACE FUNCTION public.increment_click_count(
   url_id UUID,
   is_unique BOOLEAN DEFAULT FALSE
 )
-RETURNS VOID AS $$
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
   UPDATE public.short_urls
-  SET 
+  SET
     total_clicks = total_clicks + 1,
     unique_clicks = CASE WHEN is_unique THEN unique_clicks + 1 ELSE unique_clicks END
   WHERE id = url_id;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 -- Revoke public execute and grant only to service_role
 REVOKE EXECUTE ON FUNCTION public.increment_click_count(UUID, BOOLEAN) FROM PUBLIC;
@@ -173,8 +214,11 @@ REVOKE EXECUTE ON FUNCTION public.increment_click_count(UUID, BOOLEAN) FROM anon
 REVOKE EXECUTE ON FUNCTION public.increment_click_count(UUID, BOOLEAN) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.increment_click_count(UUID, BOOLEAN) TO service_role;
 
--- Function to get URL analytics summary (with ownership check)
-CREATE OR REPLACE FUNCTION public.get_url_analytics(url_code TEXT, requesting_user_id UUID DEFAULT NULL)
+-- Drop legacy signature that accepted a spoofable caller-supplied requesting_user_id
+DROP FUNCTION IF EXISTS public.get_url_analytics(TEXT, UUID);
+
+-- Function to get URL analytics summary (enforces auth.uid() ownership check)
+CREATE OR REPLACE FUNCTION public.get_url_analytics(url_code TEXT)
 RETURNS TABLE (
   total_clicks BIGINT,
   unique_visitors BIGINT,
@@ -185,15 +229,19 @@ RETURNS TABLE (
   top_devices JSONB,
   top_referrers JSONB,
   clicks_by_day JSONB
-) AS $$
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 DECLARE
   url_owner_id UUID;
 BEGIN
   -- Get the URL's owner
   SELECT user_id INTO url_owner_id FROM public.short_urls WHERE code = url_code;
-  
-  -- Check ownership if user_id is set (if null, it's an anonymous URL - allow access)
-  IF url_owner_id IS NOT NULL AND (requesting_user_id IS NULL OR url_owner_id != requesting_user_id) THEN
+
+  -- Enforce ownership against the authenticated Supabase JWT subject (auth.uid())
+  IF url_owner_id IS NULL OR auth.uid() IS NULL OR url_owner_id != auth.uid() THEN
     RAISE EXCEPTION 'Access denied: You do not own this URL';
   END IF;
 
@@ -254,14 +302,11 @@ BEGIN
     ) as clicks_by_day
   FROM clicks;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- ============================================================================
--- STORAGE (for QR codes if needed)
--- ============================================================================
--- INSERT INTO storage.buckets (id, name, public)
--- VALUES ('qr-codes', 'qr-codes', true)
--- ON CONFLICT (id) DO NOTHING;
+REVOKE EXECUTE ON FUNCTION public.get_url_analytics(TEXT) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.get_url_analytics(TEXT) FROM anon;
+GRANT EXECUTE ON FUNCTION public.get_url_analytics(TEXT) TO authenticated, service_role;
 
 -- ============================================================================
 -- ANALYTICS SHARE TOKENS TABLE
@@ -283,20 +328,17 @@ CREATE INDEX IF NOT EXISTS idx_analytics_share_tokens_short_url_id ON public.ana
 -- Enable RLS
 ALTER TABLE public.analytics_share_tokens ENABLE ROW LEVEL SECURITY;
 
--- Share tokens policies
--- NOTE: Direct SELECT access is restricted. Use validate_share_token() function instead.
--- This prevents enumeration of active tokens while still allowing single-token validation.
-
 -- SECURITY DEFINER function for validating a single share token
--- This allows callers to validate a specific token without having direct table access
--- The function validates token existence, expiry, and active status in one atomic call
 CREATE OR REPLACE FUNCTION public.validate_share_token(token_value text)
 RETURNS TABLE (
   short_url_id UUID,
   is_valid BOOLEAN
-) AS $$
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
 BEGIN
-  -- Return the short_url_id if token is valid, otherwise return NULL with is_valid=false
   RETURN QUERY
   SELECT
     t.short_url_id,
@@ -307,15 +349,14 @@ BEGIN
     AND (t.expires_at IS NULL OR t.expires_at > NOW())
   LIMIT 1;
 
-  -- If no rows returned, the token is invalid
   IF NOT FOUND THEN
     RETURN QUERY SELECT NULL::UUID, FALSE;
   END IF;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
--- Grant execute to all users (including anonymous)
-GRANT EXECUTE ON FUNCTION public.validate_share_token(text) TO anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.validate_share_token(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.validate_share_token(text) TO anon, authenticated, service_role;
 
 -- Owner-only SELECT policy (users can only read their own tokens)
 CREATE POLICY "Users can read own share tokens" ON public.analytics_share_tokens
