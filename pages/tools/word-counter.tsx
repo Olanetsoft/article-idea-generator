@@ -158,7 +158,10 @@ export default function WordCounterPage(): JSX.Element {
     setText(inputText);
 
     if (!inputText.trim()) {
-      setStats(DEFAULT_STATS);
+      setStats({
+        ...DEFAULT_STATS,
+        characters: inputText.length,
+      });
       hasTrackedUsage.current = false;
       return;
     }
@@ -194,16 +197,16 @@ export default function WordCounterPage(): JSX.Element {
     const readingTime = Math.max(1, Math.ceil(wordCount / 200));
     const speakingTime = Math.max(1, Math.ceil(wordCount / 150));
 
-    // Keyword density analysis
-    const wordFreq: Record<string, number> = {};
+    // Keyword density analysis (Map prevents Object.prototype key collisions like "constructor")
+    const wordFreq = new Map<string, number>();
     words.forEach((word) => {
       const cleanWord = word.toLowerCase().replace(/[^a-z]/g, "");
       if (cleanWord.length > 2 && !STOP_WORDS.has(cleanWord)) {
-        wordFreq[cleanWord] = (wordFreq[cleanWord] || 0) + 1;
+        wordFreq.set(cleanWord, (wordFreq.get(cleanWord) || 0) + 1);
       }
     });
 
-    const topKeywords = Object.entries(wordFreq)
+    const topKeywords = Array.from(wordFreq.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5) as [string, number][];
 

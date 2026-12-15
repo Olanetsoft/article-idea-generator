@@ -286,6 +286,24 @@ export function generateFacebookValue(data: FacebookData): string {
 }
 
 /**
+ * Convert a non-negative decimal string into exact integer base units
+ * (e.g. ETH -> Wei with 18 decimals, ADA -> Lovelace with 6 decimals)
+ * without floating-point precision loss or scientific notation.
+ */
+export function decimalToBaseUnits(
+  amount: string,
+  decimals: number,
+): string | null {
+  const trimmed = amount.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return null;
+
+  const [intPartRaw, fracPartRaw = ""] = trimmed.split(".");
+  const fracPart = fracPartRaw.slice(0, decimals).padEnd(decimals, "0");
+  const combined = `${intPartRaw}${fracPart}`.replace(/^0+/, "");
+  return combined || "0";
+}
+
+/**
  * Generates a Bitcoin payment QR value (BIP21 format)
  */
 export function generateBitcoinValue(data: BitcoinData): string {
@@ -295,7 +313,7 @@ export function generateBitcoinValue(data: BitcoinData): string {
   let uri = `bitcoin:${address}`;
   const params: string[] = [];
 
-  if (amount) params.push(`amount=${amount}`);
+  if (amount && amount.trim()) params.push(`amount=${amount.trim()}`);
   if (label) params.push(`label=${encodeURIComponent(label)}`);
   if (message) params.push(`message=${encodeURIComponent(message)}`);
 
@@ -321,7 +339,12 @@ export function generateEthereumValue(data: EthereumData): string {
   }
 
   const params: string[] = [];
-  if (amount) params.push(`value=${parseFloat(amount) * 1e18}`); // Convert ETH to Wei
+  if (amount && amount.trim()) {
+    const wei = decimalToBaseUnits(amount, 18);
+    if (wei !== null) {
+      params.push(`value=${wei}`);
+    }
+  }
   if (tokenAddress) params.push(`token=${tokenAddress}`);
 
   if (params.length > 0) {
@@ -341,10 +364,12 @@ export function generateCardanoValue(data: CardanoData): string {
   // CIP-13: web+cardano:<address>[?amount=<lovelace>]
   let uri = `web+cardano:${address}`;
 
-  if (amount) {
+  if (amount && amount.trim()) {
     // Convert ADA to Lovelace (1 ADA = 1,000,000 Lovelace)
-    const lovelace = parseFloat(amount) * 1e6;
-    uri += `?amount=${lovelace}`;
+    const lovelace = decimalToBaseUnits(amount, 6);
+    if (lovelace !== null) {
+      uri += `?amount=${lovelace}`;
+    }
   }
 
   return uri;
@@ -361,7 +386,7 @@ export function generateSolanaValue(data: SolanaData): string {
   let uri = `solana:${address}`;
   const params: string[] = [];
 
-  if (amount) params.push(`amount=${amount}`);
+  if (amount && amount.trim()) params.push(`amount=${amount.trim()}`);
   if (reference) params.push(`reference=${reference}`);
   if (label) params.push(`label=${encodeURIComponent(label)}`);
   if (message) params.push(`message=${encodeURIComponent(message)}`);
@@ -582,16 +607,26 @@ export function validateQRContent(
 
     case "location": {
       const loc = data as unknown as LocationData;
-      if (!loc.latitude && !loc.longitude && !loc.query) {
+      const hasLat = Boolean(loc.latitude && loc.latitude.trim());
+      const hasLng = Boolean(loc.longitude && loc.longitude.trim());
+      const hasQuery = Boolean(loc.query && loc.query.trim());
+
+      if (!hasLat && !hasLng && !hasQuery) {
         return {
           isValid: false,
           error: "Enter coordinates or a location query",
         };
       }
-      if (loc.latitude && !validateLatitude(loc.latitude).isValid) {
+      if ((hasLat && !hasLng) || (!hasLat && hasLng)) {
+        return {
+          isValid: false,
+          error: "Both latitude and longitude are required",
+        };
+      }
+      if (hasLat && !validateLatitude(loc.latitude).isValid) {
         return validateLatitude(loc.latitude);
       }
-      if (loc.longitude && !validateLongitude(loc.longitude).isValid) {
+      if (hasLng && !validateLongitude(loc.longitude).isValid) {
         return validateLongitude(loc.longitude);
       }
       return { isValid: true };
@@ -621,6 +656,12 @@ export function validateQRContent(
       if (!youtube.videoId && !youtube.channelId) {
         return { isValid: false, error: "Video ID or Channel is required" };
       }
+      if (youtube.videoId && youtube.channelId) {
+        return {
+          isValid: false,
+          error: "Enter either a Video ID or a Channel, not both",
+        };
+      }
       return { isValid: true };
     }
 
@@ -644,6 +685,10 @@ export function validateQRContent(
       ) {
         return { isValid: false, error: "Invalid Bitcoin address format" };
       }
+      if (bitcoin.amount && bitcoin.amount.trim()) {
+        const amountCheck = validatePositiveAmount(bitcoin.amount);
+        if (!amountCheck.isValid) return amountCheck;
+      }
       return { isValid: true };
     }
 
@@ -655,6 +700,10 @@ export function validateQRContent(
       // Ethereum address: 0x followed by 40 hex characters
       if (!/^0x[a-fA-F0-9]{40}$/.test(ethereum.address)) {
         return { isValid: false, error: "Invalid Ethereum address format" };
+      }
+      if (ethereum.amount && ethereum.amount.trim()) {
+        const amountCheck = validatePositiveAmount(ethereum.amount);
+        if (!amountCheck.isValid) return amountCheck;
       }
       return { isValid: true };
     }
@@ -668,6 +717,10 @@ export function validateQRContent(
       if (!/^addr1[a-zA-Z0-9]{50,}$/.test(cardano.address)) {
         return { isValid: false, error: "Invalid Cardano address format" };
       }
+      if (cardano.amount && cardano.amount.trim()) {
+        const amountCheck = validatePositiveAmount(cardano.amount);
+        if (!amountCheck.isValid) return amountCheck;
+      }
       return { isValid: true };
     }
 
@@ -679,6 +732,10 @@ export function validateQRContent(
       // Solana addresses are 32-44 base58 characters
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(solana.address)) {
         return { isValid: false, error: "Invalid Solana address format" };
+      }
+      if (solana.amount && solana.amount.trim()) {
+        const amountCheck = validatePositiveAmount(solana.amount);
+        if (!amountCheck.isValid) return amountCheck;
       }
       return { isValid: true };
     }
@@ -694,6 +751,21 @@ export function validateQRContent(
     default:
       return { isValid: true };
   }
+}
+
+/**
+ * Validate optional positive numeric payment amount
+ */
+function validatePositiveAmount(amount: string): ValidationResult {
+  const trimmed = amount.trim();
+  if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+    return { isValid: false, error: "Amount must be a valid positive number" };
+  }
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num <= 0) {
+    return { isValid: false, error: "Amount must be greater than 0" };
+  }
+  return { isValid: true };
 }
 
 // ============================================================================
@@ -733,47 +805,64 @@ export function downloadAsJPG(
   }
 }
 
+export interface QRVectorSVGOptions {
+  size: number;
+  fgColor: string;
+  bgColor: string;
+  errorCorrectionLevel?: "L" | "M" | "Q" | "H";
+  includeMargin?: boolean;
+}
+
 /**
- * Download QR code as SVG
+ * Generate and download a true vector SVG QR code directly from the QR matrix.
+ */
+export async function downloadQRAsSVG(
+  value: string,
+  options: QRVectorSVGOptions,
+  filename: string = "qrcode",
+): Promise<void> {
+  const QRCode = (await import("qrcode")).default;
+  const svgContent = await QRCode.toString(value, {
+    type: "svg",
+    width: options.size,
+    margin: options.includeMargin === false ? 0 : 2,
+    color: {
+      dark: options.fgColor,
+      light: options.bgColor,
+    },
+    errorCorrectionLevel: options.errorCorrectionLevel || "M",
+  });
+
+  const blob = new Blob([svgContent], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  downloadFile(url, `${filename}.svg`);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/**
+ * Download canvas as SVG (embeds raster PNG inside SVG wrapper safely without
+ * iterating millions of pixels)
  */
 export function downloadAsSVG(
   canvas: HTMLCanvasElement,
   size: number,
-  fgColor: string,
+  _fgColor: string,
   bgColor: string,
   filename: string = "qrcode",
 ): void {
-  // Get QR data from canvas
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-
-  const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const moduleCount = Math.sqrt(imageData.data.length / 4);
-
-  // Build SVG
-  let svgPaths = "";
-  const moduleSize = size / moduleCount;
-
-  for (let y = 0; y < moduleCount; y++) {
-    for (let x = 0; x < moduleCount; x++) {
-      const idx = (y * moduleCount + x) * 4;
-      // Check if pixel is dark (foreground)
-      if (imageData.data[idx] < 128) {
-        svgPaths += `<rect x="${x * moduleSize}" y="${y * moduleSize}" width="${moduleSize}" height="${moduleSize}" fill="${fgColor}"/>`;
-      }
-    }
-  }
-
+  const dataUrl = canvas.toDataURL("image/png");
+  const svgWidth = canvas.width || size;
+  const svgHeight = canvas.height || size;
   const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}">
   <rect width="100%" height="100%" fill="${bgColor}"/>
-  ${svgPaths}
+  <image href="${dataUrl}" width="${svgWidth}" height="${svgHeight}"/>
 </svg>`;
 
   const blob = new Blob([svgContent], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   downloadFile(url, `${filename}.svg`);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /**
@@ -818,6 +907,15 @@ export async function copyQRToClipboard(
 const HISTORY_KEY = "qr-code-history";
 const MAX_HISTORY_ITEMS = 10;
 
+export interface QRHistoryItem {
+  id: string;
+  type: QRContentType;
+  value: string;
+  timestamp: number;
+  style: { fgColor: string; bgColor: string };
+  data?: Record<string, unknown>;
+}
+
 /**
  * Save QR code to history
  */
@@ -826,17 +924,19 @@ export function saveToHistory(
   value: string,
   fgColor: string,
   bgColor: string,
+  data?: Record<string, unknown>,
 ): void {
   if (typeof window === "undefined") return;
 
   try {
     const history = getHistory();
-    const newItem = {
+    const newItem: QRHistoryItem = {
       id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       type,
       value,
       timestamp: Date.now(),
       style: { fgColor, bgColor },
+      data,
     };
 
     // Add to beginning, remove duplicates by value
@@ -852,13 +952,7 @@ export function saveToHistory(
 /**
  * Get QR code history
  */
-export function getHistory(): Array<{
-  id: string;
-  type: QRContentType;
-  value: string;
-  timestamp: number;
-  style: { fgColor: string; bgColor: string };
-}> {
+export function getHistory(): QRHistoryItem[] {
   if (typeof window === "undefined") return [];
 
   try {
@@ -874,7 +968,11 @@ export function getHistory(): Array<{
  */
 export function clearHistory(): void {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(HISTORY_KEY);
+  try {
+    localStorage.removeItem(HISTORY_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 /**
