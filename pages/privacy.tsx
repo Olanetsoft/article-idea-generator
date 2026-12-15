@@ -1,6 +1,5 @@
 import Head from "next/head";
 import Link from "next/link";
-import { Space_Grotesk } from "@next/font/google";
 import { Header, Footer } from "@/components";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import {
@@ -17,11 +16,6 @@ import {
   MailIcon,
 } from "@heroicons/react/outline";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 interface SectionProps {
   icon: React.ReactNode;
@@ -131,7 +125,7 @@ export default function PrivacyPolicy() {
               <ShieldCheckIcon className="w-10 h-10 text-violet-600 dark:text-violet-400" />
             </div>
             <h1
-              className={`${spaceGrotesk.className} text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-3`}
+              className="font-display text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-3"
             >
               Privacy Policy
             </h1>

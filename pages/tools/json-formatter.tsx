@@ -2,7 +2,6 @@ import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
 import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
@@ -27,11 +26,6 @@ import {
 // Constants
 // ============================================================================
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 const SAMPLE_JSON = {
   simple: '{"name":"John","age":30,"city":"New York"}',
@@ -622,7 +616,7 @@ export default function JsonFormatterPage(): JSX.Element {
           </div>
 
           <h1
-            className={`text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 ${spaceGrotesk.className}`}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
           >
             {t("tools.jsonFormatter.title")}
           </h1>
@@ -882,7 +876,7 @@ export default function JsonFormatterPage(): JSX.Element {
             className="mt-8 sm:mt-12"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
             >
               {t("tools.jsonFormatter.aboutTitle")}
             </h2>
@@ -950,7 +944,7 @@ export default function JsonFormatterPage(): JSX.Element {
             className="mt-12 sm:mt-16"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display"
             >
               Frequently Asked Questions
             </h2>

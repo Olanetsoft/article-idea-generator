@@ -1,15 +1,9 @@
 import Head from "next/head";
 import Link from "next/link";
-import { Space_Grotesk } from "@next/font/google";
 import { Header, Footer } from "@/components";
 import { useTranslation } from "@/hooks/useTranslation";
 import { SITE_URL } from "@/lib/constants";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 const FAQ_COUNT = 11;
 
@@ -150,7 +144,7 @@ export default function FAQ(): JSX.Element {
         </nav>
 
         <h1
-          className={`${spaceGrotesk.className} text-2xl font-bold text-gray-900 dark:text-zinc-300 leading-tight mb-4 text-center sm:text-4xl lg:text-5xl`}
+          className="font-display text-2xl font-bold text-gray-900 dark:text-zinc-300 leading-tight mb-4 text-center sm:text-4xl lg:text-5xl"
         >
           {t("faq.pageTitle")}
         </h1>

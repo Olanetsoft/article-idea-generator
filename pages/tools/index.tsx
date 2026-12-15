@@ -1,17 +1,11 @@
 import Head from "next/head";
 import Link from "next/link";
-import { Space_Grotesk } from "@next/font/google";
 import { ArrowRightIcon } from "@heroicons/react/solid";
 import { Header, Footer, ToolCard } from "@/components";
 import { useTranslation } from "@/hooks/useTranslation";
 import { tools } from "@/lib/tools-config";
 import { SITE_URL, SITE_NAME, getFullUrl } from "@/lib/constants";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 export default function ToolsPage(): JSX.Element {
   const { t, locale } = useTranslation();
@@ -147,7 +141,7 @@ export default function ToolsPage(): JSX.Element {
         {/* Hero Section */}
         <section className="text-center mb-8 sm:mb-12">
           <h1
-            className={`${spaceGrotesk.className} text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-zinc-100 mb-3 sm:mb-4`}
+            className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-zinc-100 mb-3 sm:mb-4"
           >
             {t("tools.heroTitle")}
           </h1>

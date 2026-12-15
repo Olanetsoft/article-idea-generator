@@ -11,7 +11,6 @@ import React, {
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import { toast } from "react-hot-toast";
-import { Space_Grotesk } from "@next/font/google";
 import {
   SearchIcon,
   DocumentSearchIcon,
@@ -51,11 +50,6 @@ const Footer = dynamic(() => import("@/components/Footer"), {
   ssr: true,
 });
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 const fetchOptions = {
   method: "POST",
@@ -538,7 +532,7 @@ Format: Just the abstract text, nothing else.`;
         className="flex flex-col items-center pt-8 sm:pt-14 w-full px-4 lg:px-0 max-w-screen-md flex-grow pb-8"
       >
         <h1
-          className={`${spaceGrotesk.className} text-2xl font-bold text-gray-900 dark:text-zinc-300 leading-tight mb-2 text-center sm:text-4xl lg:text-5xl xl:text-6xl`}
+          className="font-display text-2xl font-bold text-gray-900 dark:text-zinc-300 leading-tight mb-2 text-center sm:text-4xl lg:text-5xl xl:text-6xl"
         >
           {t("home.title")}
         </h1>
@@ -913,7 +907,7 @@ Format: Just the abstract text, nothing else.`;
         {!generatedTitles && !loading && (
           <section className="w-full max-w-screen-md mt-12 sm:mt-16 px-4">
             <h2
-              className={`text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-zinc-200 mb-6 text-center ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-zinc-200 mb-6 text-center font-display"
             >
               {t("howItWorks.title")}
             </h2>
