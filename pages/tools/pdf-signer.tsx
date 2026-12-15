@@ -2,7 +2,6 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
 import { Toaster, toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
@@ -22,6 +21,7 @@ import {
   getInitialsFromName,
   hasColorSupport,
   hasStrokeSupport,
+  hasFontSizeSupport,
   saveSignedPdf,
   type PlacedElement,
   type ToolType,
@@ -75,12 +75,6 @@ const MAX_HISTORY_SIZE = 50;
 // ============================================================================
 // Constants
 // ============================================================================
-
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 // Tool Icon Component
 const ToolIcon = ({
@@ -399,12 +393,14 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
     }
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const processSignatureFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Signature image must be under 5MB");
       return;
     }
 
@@ -415,7 +411,18 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
         onSave(result);
       }
     };
+    reader.onerror = () => {
+      toast.error("Failed to read signature image");
+    };
     reader.readAsDataURL(file);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      processSignatureFile(file);
+    }
+    e.target.value = "";
   };
 
   return (
@@ -429,9 +436,7 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
     >
       <div>
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-dark-border">
-          <h3
-            className={`text-lg font-semibold text-gray-900 dark:text-white ${spaceGrotesk.className}`}
-          >
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white font-display">
             Create Signature
           </h3>
           <button
@@ -551,7 +556,15 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Upload an image of your signature (PNG, JPG recommended)
               </p>
-              <label className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-gray-300 dark:border-dark-border rounded-xl cursor-pointer hover:border-violet-400 transition-colors">
+              <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) processSignatureFile(file);
+                }}
+                className="flex flex-col items-center justify-center p-8 border-2 border-dashed border-gray-300 dark:border-dark-border rounded-xl cursor-pointer hover:border-violet-400 transition-colors"
+              >
                 <UploadIcon className="w-12 h-12 text-gray-400 mb-3" />
                 <span className="text-sm text-gray-600 dark:text-gray-400">
                   Click to upload or drag and drop
@@ -599,13 +612,16 @@ interface ElementToolbarProps {
   element: PlacedElement;
   onDelete: () => void;
   onUpdate: (updates: Partial<PlacedElement>) => void;
+  onEditText?: () => void;
 }
 
 const ElementToolbar = ({
   element,
   onDelete,
   onUpdate,
+  onEditText,
 }: ElementToolbarProps) => {
+  const showFontSize = hasFontSizeSupport(element.type);
   const showColorPicker = hasColorSupport(element.type);
   const showStrokeWidth = hasStrokeSupport(element.type);
 
@@ -615,10 +631,27 @@ const ElementToolbar = ({
       animate={{ opacity: 1, y: 0 }}
       className="absolute -top-12 left-0 flex items-center gap-1 bg-white dark:bg-dark-card shadow-lg rounded-lg p-1.5 border border-gray-200 dark:border-dark-border z-50"
       onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
     >
-      {element.type === "text" && (
+      {element.type === "text" && onEditText && (
+        <button
+          type="button"
+          onClick={onEditText}
+          aria-label="Edit text"
+          title="Edit text"
+          className="p-1.5 hover:bg-violet-100 dark:hover:bg-violet-900/30 rounded transition-colors"
+        >
+          <PencilIcon
+            className="w-4 h-4 text-violet-600 dark:text-violet-400"
+            aria-hidden="true"
+          />
+        </button>
+      )}
+
+      {showFontSize && (
         <select
-          value={element.fontSize || 14}
+          value={element.fontSize || (element.type === "initials" ? 24 : 14)}
           onChange={(e) => onUpdate({ fontSize: Number(e.target.value) })}
           aria-label="Font size"
           className="text-xs p-1 border border-gray-200 dark:border-dark-border rounded bg-white dark:bg-dark-bg text-gray-700 dark:text-gray-300"
@@ -772,12 +805,21 @@ const PDFViewer = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const hasFitToWidth = useRef(false);
+  const renderTaskRef = useRef<any>(null);
   const [canvasDimensions, setCanvasDimensions] = useState({
     width: 0,
     height: 0,
   });
   const [isRendering, setIsRendering] = useState(false);
   const [pdfDoc, setPdfDoc] = useState<any>(null);
+  const [editingTextId, setEditingTextId] = useState<string | null>(null);
+
+  // Exit inline text editing if selection moves away
+  useEffect(() => {
+    if (editingTextId && selectedElement !== editingTextId) {
+      setEditingTextId(null);
+    }
+  }, [selectedElement, editingTextId]);
 
   // Drag state
   const [dragState, setDragState] = useState<{
@@ -821,9 +863,13 @@ const PDFViewer = ({
 
   // Load PDF.js dynamically
   useEffect(() => {
-    const loadPdf = async () => {
-      if (!pdfUrl) return;
+    if (!pdfUrl) return;
 
+    let cancelled = false;
+    let loadedPdf: any = null;
+    hasFitToWidth.current = false;
+
+    const loadPdf = async () => {
       setIsRendering(true);
       try {
         // @ts-ignore - Dynamic import for pdf.js
@@ -831,17 +877,36 @@ const PDFViewer = ({
         // Self-hosted worker: keeps files fully local and works offline
         pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
 
-        const loadingTask = pdfjsLib.getDocument(pdfUrl);
+        const loadingTask = pdfjsLib.getDocument({
+          url: pdfUrl,
+          isEvalSupported: false,
+        });
         const pdf = await loadingTask.promise;
+        if (cancelled) {
+          pdf.destroy();
+          return;
+        }
+        loadedPdf = pdf;
         setPdfDoc(pdf);
       } catch (error) {
-        console.error("Error loading PDF:", error);
-        toast.error("Failed to load PDF");
+        if (!cancelled) {
+          console.error("Error loading PDF:", error);
+          toast.error("Failed to load PDF");
+        }
       }
-      setIsRendering(false);
+      if (!cancelled) {
+        setIsRendering(false);
+      }
     };
 
     loadPdf();
+
+    return () => {
+      cancelled = true;
+      if (loadedPdf) {
+        loadedPdf.destroy();
+      }
+    };
   }, [pdfUrl]);
 
   // Fit-to-width: compute an initial zoom so the page doesn't overflow
@@ -871,14 +936,27 @@ const PDFViewer = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdfDoc]);
 
-  // Render current page
+  // Render current page (cancelling any in-flight render task)
   useEffect(() => {
+    let cancelled = false;
+
     const renderPage = async () => {
       if (!pdfDoc || !canvasRef.current) return;
+
+      if (renderTaskRef.current) {
+        try {
+          renderTaskRef.current.cancel();
+        } catch {
+          // Ignore cancellation errors
+        }
+        renderTaskRef.current = null;
+      }
 
       setIsRendering(true);
       try {
         const page = await pdfDoc.getPage(currentPage);
+        if (cancelled || !canvasRef.current) return;
+
         const viewport = page.getViewport({ scale: zoom });
         const canvas = canvasRef.current;
         const context = canvas.getContext("2d");
@@ -887,17 +965,38 @@ const PDFViewer = ({
         canvas.width = viewport.width;
         setCanvasDimensions({ width: viewport.width, height: viewport.height });
 
-        await page.render({
+        const renderTask = page.render({
           canvasContext: context,
           viewport: viewport,
-        }).promise;
-      } catch (error) {
-        console.error("Error rendering page:", error);
+        });
+        renderTaskRef.current = renderTask;
+        await renderTask.promise;
+        if (renderTaskRef.current === renderTask) {
+          renderTaskRef.current = null;
+        }
+      } catch (error: any) {
+        if (error?.name !== "RenderingCancelledException") {
+          console.error("Error rendering page:", error);
+        }
       }
-      setIsRendering(false);
+      if (!cancelled) {
+        setIsRendering(false);
+      }
     };
 
     renderPage();
+
+    return () => {
+      cancelled = true;
+      if (renderTaskRef.current) {
+        try {
+          renderTaskRef.current.cancel();
+        } catch {
+          // Ignore cancellation errors
+        }
+        renderTaskRef.current = null;
+      }
+    };
   }, [pdfDoc, currentPage, zoom]);
 
   const handleCanvasClick = (e: React.MouseEvent) => {
@@ -1025,6 +1124,7 @@ const PDFViewer = ({
     const element = elements.find((el) => el.id === elementId);
     if (!element) return;
 
+    if ("touches" in e && e.touches.length === 0) return;
     const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
     const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
 
@@ -1044,6 +1144,10 @@ const PDFViewer = ({
     (e: MouseEvent | TouchEvent) => {
       if (!dragState.isDragging || !dragState.elementId) return;
 
+      if ("touches" in e) {
+        if (e.touches.length === 0) return;
+        if (e.cancelable) e.preventDefault();
+      }
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
       const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
       const safeZoom = zoom || 1;
@@ -1084,6 +1188,7 @@ const PDFViewer = ({
     const element = elements.find((el) => el.id === elementId);
     if (!element) return;
 
+    if ("touches" in e && e.touches.length === 0) return;
     const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
     const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
 
@@ -1105,6 +1210,10 @@ const PDFViewer = ({
     (e: MouseEvent | TouchEvent) => {
       if (!resizeState.isResizing || !resizeState.elementId) return;
 
+      if ("touches" in e) {
+        if (e.touches.length === 0) return;
+        if (e.cancelable) e.preventDefault();
+      }
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
       const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
       const safeZoom = zoom || 1;
@@ -1192,13 +1301,15 @@ const PDFViewer = ({
     if (dragState.isDragging) {
       document.addEventListener("mousemove", handleDragMove);
       document.addEventListener("mouseup", handleDragEnd);
-      document.addEventListener("touchmove", handleDragMove);
+      document.addEventListener("touchmove", handleDragMove, { passive: false });
       document.addEventListener("touchend", handleDragEnd);
+      document.addEventListener("touchcancel", handleDragEnd);
       return () => {
         document.removeEventListener("mousemove", handleDragMove);
         document.removeEventListener("mouseup", handleDragEnd);
         document.removeEventListener("touchmove", handleDragMove);
         document.removeEventListener("touchend", handleDragEnd);
+        document.removeEventListener("touchcancel", handleDragEnd);
       };
     }
   }, [dragState.isDragging, handleDragMove, handleDragEnd]);
@@ -1207,13 +1318,17 @@ const PDFViewer = ({
     if (resizeState.isResizing) {
       document.addEventListener("mousemove", handleResizeMove);
       document.addEventListener("mouseup", handleResizeEnd);
-      document.addEventListener("touchmove", handleResizeMove);
+      document.addEventListener("touchmove", handleResizeMove, {
+        passive: false,
+      });
       document.addEventListener("touchend", handleResizeEnd);
+      document.addEventListener("touchcancel", handleResizeEnd);
       return () => {
         document.removeEventListener("mousemove", handleResizeMove);
         document.removeEventListener("mouseup", handleResizeEnd);
         document.removeEventListener("touchmove", handleResizeMove);
         document.removeEventListener("touchend", handleResizeEnd);
+        document.removeEventListener("touchcancel", handleResizeEnd);
       };
     }
   }, [resizeState.isResizing, handleResizeMove, handleResizeEnd]);
@@ -1309,7 +1424,7 @@ const PDFViewer = ({
               aria-label={`${element.type} element${
                 selectedElement === element.id ? " (selected)" : ""
               }. Press Enter to select, arrow keys to move, Delete to remove.`}
-              className={`absolute select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+              className={`absolute select-none touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                 selectedElement === element.id
                   ? "ring-2 ring-violet-500 z-20"
                   : "hover:ring-2 hover:ring-violet-300 z-10"
@@ -1320,17 +1435,34 @@ const PDFViewer = ({
                 width: element.width * zoom,
                 height: element.height * zoom,
               }}
-              onMouseDown={(e) => handleDragStart(e, element.id)}
-              onTouchStart={(e) => handleDragStart(e, element.id)}
+              onMouseDown={(e) => {
+                if (editingTextId === element.id) return;
+                handleDragStart(e, element.id);
+              }}
+              onTouchStart={(e) => {
+                if (editingTextId === element.id) return;
+                handleDragStart(e, element.id);
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 onSelectElement(element.id);
               }}
+              onDoubleClick={(e) => {
+                if (element.type === "text") {
+                  e.stopPropagation();
+                  onSelectElement(element.id);
+                  setEditingTextId(element.id);
+                }
+              }}
               onKeyDown={(e) => {
+                if (editingTextId === element.id) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   e.stopPropagation();
                   onSelectElement(element.id);
+                  if (element.type === "text" && e.key === "Enter") {
+                    setEditingTextId(element.id);
+                  }
                 }
               }}
             >
@@ -1340,6 +1472,11 @@ const PDFViewer = ({
                     element={element}
                     onDelete={() => onDeleteElement(element.id)}
                     onUpdate={(updates) => onUpdateElement(element.id, updates)}
+                    onEditText={
+                      element.type === "text"
+                        ? () => setEditingTextId(element.id)
+                        : undefined
+                    }
                   />
                   {/* Resize Handles */}
                   <ResizeHandle
@@ -1421,20 +1558,40 @@ const PDFViewer = ({
                 </div>
               )}
 
-              {element.type === "text" && (
-                <input
-                  type="text"
-                  value={element.content}
-                  onChange={(e) =>
-                    onUpdateElement(element.id, { content: e.target.value })
-                  }
-                  aria-label="Text element content"
-                  className="w-full h-full px-2 text-gray-900 bg-transparent border-none focus:outline-none focus-visible:ring-1 focus-visible:ring-violet-500"
-                  style={{ fontSize: (element.fontSize || 14) * zoom }}
-                  onClick={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                />
-              )}
+              {element.type === "text" &&
+                (editingTextId === element.id ? (
+                  <input
+                    type="text"
+                    autoFocus
+                    value={element.content}
+                    onChange={(e) =>
+                      onUpdateElement(element.id, { content: e.target.value })
+                    }
+                    onBlur={() => setEditingTextId(null)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === "Escape") {
+                        e.stopPropagation();
+                        setEditingTextId(null);
+                      }
+                    }}
+                    aria-label="Text element content"
+                    className="w-full h-full px-2 text-gray-900 bg-white/80 border border-violet-500 rounded focus:outline-none cursor-text"
+                    style={{ fontSize: (element.fontSize || 14) * zoom }}
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onTouchStart={(e) => e.stopPropagation()}
+                  />
+                ) : (
+                  <div
+                    className="w-full h-full flex items-center px-2 text-gray-900 pointer-events-none truncate"
+                    style={{ fontSize: (element.fontSize || 14) * zoom }}
+                    title="Double-click to edit text"
+                  >
+                    {element.content || (
+                      <span className="text-gray-400">Double-click to edit</span>
+                    )}
+                  </div>
+                ))}
 
               {element.type === "date" && (
                 <div
@@ -1624,10 +1781,17 @@ export default function PDFSigner() {
     }
   }, []);
 
-  // Save full name to localStorage when it changes
+  // Save or clear full name in localStorage when it changes
   useEffect(() => {
-    if (typeof window !== "undefined" && fullName) {
-      localStorage.setItem(STORAGE_KEYS.SAVED_FULL_NAME, fullName);
+    if (typeof window === "undefined") return;
+    try {
+      if (fullName) {
+        localStorage.setItem(STORAGE_KEYS.SAVED_FULL_NAME, fullName);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.SAVED_FULL_NAME);
+      }
+    } catch {
+      // Ignore storage quota / privacy-mode errors
     }
   }, [fullName]);
 
@@ -1768,13 +1932,13 @@ export default function PDFSigner() {
 
         switch (e.key) {
           case "ArrowUp":
-            updates.y = el.y - moveAmount;
+            updates.y = Math.max(0, el.y - moveAmount);
             break;
           case "ArrowDown":
             updates.y = el.y + moveAmount;
             break;
           case "ArrowLeft":
-            updates.x = el.x - moveAmount;
+            updates.x = Math.max(0, el.x - moveAmount);
             break;
           case "ArrowRight":
             updates.x = el.x + moveAmount;
@@ -1803,12 +1967,18 @@ export default function PDFSigner() {
       };
 
       const updated = [...savedSignatures, newSig];
-      setSavedSignatures(updated);
-      localStorage.setItem(
-        STORAGE_KEYS.SAVED_SIGNATURES,
-        JSON.stringify(updated),
-      );
-      toast.success("Signature saved for future use!");
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.SAVED_SIGNATURES,
+          JSON.stringify(updated),
+        );
+        setSavedSignatures(updated);
+        toast.success("Signature saved for future use!");
+      } catch {
+        toast.error(
+          "Could not save signature (browser storage full). Delete an older signature and try again.",
+        );
+      }
     },
     [savedSignatures],
   );
@@ -1818,10 +1988,14 @@ export default function PDFSigner() {
     (id: string) => {
       const updated = savedSignatures.filter((s) => s.id !== id);
       setSavedSignatures(updated);
-      localStorage.setItem(
-        STORAGE_KEYS.SAVED_SIGNATURES,
-        JSON.stringify(updated),
-      );
+      try {
+        localStorage.setItem(
+          STORAGE_KEYS.SAVED_SIGNATURES,
+          JSON.stringify(updated),
+        );
+      } catch {
+        // Ignore storage errors
+      }
       toast.success("Signature deleted");
     },
     [savedSignatures],
@@ -1869,7 +2043,10 @@ export default function PDFSigner() {
     pdfUrlRef.current = url; // Track for cleanup
     setPdfUrl(url);
     setCurrentPage(1);
+    isUndoRedoAction.current = true;
     setElements([]);
+    setHistory([{ elements: [], timestamp: Date.now() }]);
+    setHistoryIndex(0);
     setSelectedElement(null);
 
     // Get total pages
@@ -1877,11 +2054,16 @@ export default function PDFSigner() {
       const pdfjsLib = await import("pdfjs-dist");
       // Self-hosted worker: keeps files fully local and works offline
       pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
-      const loadingTask = pdfjsLib.getDocument(url);
+      const loadingTask = pdfjsLib.getDocument({
+        url,
+        isEvalSupported: false,
+      });
       const pdf = await loadingTask.promise;
-      setTotalPages(pdf.numPages);
+      const numPages = pdf.numPages;
+      pdf.destroy();
+      setTotalPages(numPages);
       toast.success(
-        `PDF loaded: ${pdf.numPages} page${pdf.numPages > 1 ? "s" : ""}`,
+        `PDF loaded: ${numPages} page${numPages > 1 ? "s" : ""}`,
       );
       trackToolUsage("pdf_signer", "upload");
     } catch (error) {
@@ -1917,11 +2099,13 @@ export default function PDFSigner() {
 
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file");
+      e.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Image size must be under 5MB");
+      e.target.value = "";
       return;
     }
 
@@ -1934,7 +2118,11 @@ export default function PDFSigner() {
         toast.success("Image loaded! Click on PDF to place it.");
       }
     };
+    reader.onerror = () => {
+      toast.error("Failed to read image file");
+    };
     reader.readAsDataURL(file);
+    e.target.value = "";
   };
 
   // Add element
@@ -2054,6 +2242,9 @@ export default function PDFSigner() {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={t("tools.pdfSigner.pageTitle")} />
@@ -2061,6 +2252,7 @@ export default function PDFSigner() {
           name="twitter:description"
           content={t("tools.pdfSigner.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {locales?.map((locale) => (
           <link
@@ -2281,9 +2473,7 @@ export default function PDFSigner() {
             {t("tools.pdfSigner.badge")}
           </div>
 
-          <h1
-            className={`text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 ${spaceGrotesk.className}`}
-          >
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display">
             {t("tools.pdfSigner.h1Title")}
           </h1>
 
@@ -2334,6 +2524,7 @@ export default function PDFSigner() {
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) handleFileUpload(file);
+                  e.target.value = "";
                 }}
                 className="hidden"
               />
@@ -2342,9 +2533,7 @@ export default function PDFSigner() {
                 <div className="w-16 h-16 bg-violet-100 dark:bg-violet-900/30 rounded-2xl flex items-center justify-center mb-4">
                   <DocumentTextIcon className="w-8 h-8 text-violet-600 dark:text-violet-400" />
                 </div>
-                <h3
-                  className={`text-xl font-semibold text-gray-900 dark:text-white mb-2 ${spaceGrotesk.className}`}
-                >
+                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 font-display">
                   {t("tools.pdfSigner.uploadTitle")}
                 </h3>
                 <p className="text-gray-500 dark:text-gray-400 mb-6">
@@ -2506,14 +2695,33 @@ export default function PDFSigner() {
                       {currentImage ? "Change Image" : "Upload Image"}
                     </button>
                     {currentImage && (
-                      <div className="mt-2 p-2 bg-gray-50 dark:bg-dark-border rounded-lg">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedTool(
+                            selectedTool === "image" ? null : "image",
+                          )
+                        }
+                        aria-pressed={selectedTool === "image"}
+                        title="Click to select image stamp tool"
+                        className={`mt-2 w-full p-2 rounded-lg border transition-colors ${
+                          selectedTool === "image"
+                            ? "bg-violet-50 dark:bg-violet-900/20 border-violet-500 ring-1 ring-violet-500"
+                            : "bg-gray-50 dark:bg-dark-border border-transparent hover:border-violet-300"
+                        }`}
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={currentImage}
                           alt="Your image"
                           className="max-h-12 mx-auto object-contain"
                         />
-                      </div>
+                        <span className="block mt-1 text-[11px] text-center text-gray-500 dark:text-gray-400">
+                          {selectedTool === "image"
+                            ? "Active — click PDF to place"
+                            : "Click to place image"}
+                        </span>
+                      </button>
                     )}
                   </div>
 
@@ -2641,9 +2849,7 @@ export default function PDFSigner() {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="mt-12"
           >
-            <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
-            >
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display">
               {t("tools.pdfSigner.featuresTitle")}
             </h2>
             <p className="text-gray-600 dark:text-gray-300 mb-6">
@@ -2726,9 +2932,7 @@ export default function PDFSigner() {
             transition={{ duration: 0.5, delay: 0.4 }}
             className="mt-12 sm:mt-16"
           >
-            <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
-            >
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display">
               Frequently Asked Questions
             </h2>
             <div className="space-y-3 max-w-3xl mx-auto">
