@@ -76,6 +76,7 @@ export function DashboardLayout({
       <>
         <Head>
           <title>Sign In Required | Article Idea Generator</title>
+          <meta name="robots" content="noindex, nofollow" />
         </Head>
         <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-black">
           <Header />
@@ -90,6 +91,7 @@ export function DashboardLayout({
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
                   <path
                     strokeLinecap="round"
@@ -155,6 +157,7 @@ export function DashboardLayout({
       <Head>
         <title>{`${title} | Dashboard`}</title>
         {description && <meta name="description" content={description} />}
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
       <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-black">
         <Header />

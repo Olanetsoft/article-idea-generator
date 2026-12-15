@@ -68,12 +68,12 @@ export function detectDeviceType(ua: string): DeviceType | undefined {
 export function detectBrowser(ua: string): string | undefined {
   if (!ua) return undefined;
 
-  // Check Edge before Chrome (Edge UA contains "Chrome")
+  // Check Edge and Opera before Chrome (both UAs contain "Chrome")
   if (ua.includes("Firefox/")) return "Firefox";
   if (ua.includes("Edg/")) return "Edge";
+  if (ua.includes("Opera/") || ua.includes("OPR/")) return "Opera";
   if (ua.includes("Chrome/")) return "Chrome";
   if (ua.includes("Safari/") && !ua.includes("Chrome/")) return "Safari";
-  if (ua.includes("Opera/") || ua.includes("OPR/")) return "Opera";
 
   return "Other";
 }

@@ -277,7 +277,7 @@ export default function AnalyticsPage() {
 
   // Auto-refresh analytics every 30 seconds when enabled
   const fetchAnalyticsData = useCallback(
-    async (showLoading = true) => {
+    async (showLoading = true, signal?: AbortSignal) => {
       if (!selectedCode) return;
       // Don't fire for a custom range until both dates are chosen
       if (
@@ -300,16 +300,19 @@ export default function AnalyticsPage() {
           endDate: period === "custom" ? customDateRange.end : undefined,
         });
 
-        const response = await fetch(url);
+        const response = await fetch(url, { signal });
         if (!response.ok) throw new Error("Failed to fetch analytics");
 
         const data = await response.json();
         setAnalytics(data);
         setLastRefreshed(new Date());
       } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "An error occurred");
       } finally {
-        setIsLoadingAnalytics(false);
+        if (!signal?.aborted) {
+          setIsLoadingAnalytics(false);
+        }
       }
     },
     [selectedCode, period, customDateRange],
@@ -396,13 +399,16 @@ export default function AnalyticsPage() {
     }
   }, [shareUrl]);
 
-  // Fetch user's links
+  // Fetch user's links once when authenticated (do not re-fetch on dropdown change)
   useEffect(() => {
     if (!user) return;
+    const controller = new AbortController();
 
     const fetchLinks = async () => {
       try {
-        const response = await fetch("/api/urls");
+        const response = await fetch("/api/urls?limit=100", {
+          signal: controller.signal,
+        });
         if (!response.ok) throw new Error("Failed to fetch links");
 
         const { urls } = await response.json();
@@ -415,27 +421,42 @@ export default function AnalyticsPage() {
           })),
         );
 
-        // If code is in URL, select it
-        if (code && typeof code === "string") {
-          setSelectedCode(code);
+        // Select URL query code if present, otherwise first link
+        const queryCode =
+          typeof router.query.code === "string" ? router.query.code : null;
+        if (queryCode) {
+          setSelectedCode(queryCode);
         } else if (urls.length > 0) {
-          // Select first link by default
-          setSelectedCode(urls[0].code);
+          setSelectedCode((prev) => prev || urls[0].code);
         }
       } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
         setError(err instanceof Error ? err.message : "An error occurred");
       } finally {
-        setIsLoadingLinks(false);
+        if (!controller.signal.aborted) {
+          setIsLoadingLinks(false);
+        }
       }
     };
 
     fetchLinks();
-  }, [user, code]);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
-  // Fetch analytics for selected link
+  // Sync selectedCode when ?code= query param changes externally
   useEffect(() => {
-    fetchAnalyticsData(true);
-  }, [selectedCode, period, customDateRange.start, customDateRange.end]);
+    if (typeof code === "string" && code) {
+      setSelectedCode(code);
+    }
+  }, [code]);
+
+  // Fetch analytics for selected link with AbortController to avoid race conditions
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAnalyticsData(true, controller.signal);
+    return () => controller.abort();
+  }, [fetchAnalyticsData]);
 
   const handleExport = async (format: "csv" | "json") => {
     if (!selectedCode) return;
@@ -458,7 +479,7 @@ export default function AnalyticsPage() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      setTimeout(() => window.URL.revokeObjectURL(url), 10_000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Export failed");
     } finally {
@@ -923,7 +944,7 @@ export default function AnalyticsPage() {
                     </p>
                   </div>
                   <Link
-                    href={`/tools/qr-code-generator?url=https://aigl.ink/r/${selectedLink.code}`}
+                    href={`/tools/qr-code-generator?url=${encodeURIComponent(`https://aigl.ink/r/${selectedLink.code}?source=qr`)}`}
                     className="px-4 py-2 bg-white dark:bg-zinc-800 text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors text-sm"
                   >
                     Generate QR Code
@@ -1214,7 +1235,7 @@ function AnalyticsContent({ analytics }: { analytics: AnalyticsData }) {
         <motion.div variants={itemVariants} className="mb-8">
           <SourceComparison
             qrScans={analytics.qrScans}
-            directClicks={analytics.totalClicks - analytics.qrScans}
+            directClicks={Math.max(0, analytics.totalClicks - analytics.qrScans)}
           />
         </motion.div>
       )}
@@ -1240,6 +1261,7 @@ function AnalyticsContent({ analytics }: { analytics: AnalyticsData }) {
 
       {/* UTM Breakdown */}
       {((analytics.utmSources && analytics.utmSources.length > 0) ||
+        (analytics.utmMediums && analytics.utmMediums.length > 0) ||
         (analytics.utmCampaigns && analytics.utmCampaigns.length > 0)) && (
         <motion.div variants={itemVariants} className="mb-8">
           <UTMBreakdown
