@@ -57,15 +57,9 @@ export default function FAQ(): JSX.Element {
           property="og:description"
           content="Get answers to common questions about our free AI-powered article title generator. Learn how to generate SEO-optimized titles and create abstracts."
         />
-        <meta
-          property="og:url"
-          content="https://articleideagenerator.com/faq"
-        />
+        <meta property="og:url" content={`${SITE_URL}/faq`} />
         <meta property="og:type" content="website" />
-        <meta
-          property="og:image"
-          content="https://articleideagenerator.com/og-image.png"
-        />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta
@@ -84,10 +78,7 @@ export default function FAQ(): JSX.Element {
           name="twitter:description"
           content="Get answers to common questions about our free AI-powered article title generator."
         />
-        <meta
-          name="twitter:image"
-          content="https://articleideagenerator.com/og-image.png"
-        />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {/* Structured Data for FAQ */}
         <script
@@ -118,13 +109,13 @@ export default function FAQ(): JSX.Element {
                   "@type": "ListItem",
                   position: 1,
                   name: t("header.home"),
-                  item: "https://articleideagenerator.com",
+                  item: SITE_URL,
                 },
                 {
                   "@type": "ListItem",
                   position: 2,
                   name: "FAQ",
-                  item: "https://articleideagenerator.com/faq",
+                  item: `${SITE_URL}/faq`,
                 },
               ],
             }),

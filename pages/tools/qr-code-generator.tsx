@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Space_Grotesk } from "@next/font/google";
 import { QRCodeCanvas } from "qrcode.react";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -1307,8 +1307,6 @@ export default function QRCodeGeneratorPage(): JSX.Element {
           }}
         />
       </Head>
-
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       <Header />
 

@@ -84,12 +84,14 @@ export default function ToolsPage(): JSX.Element {
               },
               mainEntity: {
                 "@type": "ItemList",
-                itemListElement: tools.map((tool, index) => ({
-                  "@type": "ListItem",
-                  position: index + 1,
-                  name: t(tool.nameKey),
-                  url: `${SITE_URL}${tool.href}`,
-                })),
+                itemListElement: tools
+                  .filter((tool) => tool.available)
+                  .map((tool, index) => ({
+                    "@type": "ListItem",
+                    position: index + 1,
+                    name: t(tool.nameKey),
+                    url: `${SITE_URL}${tool.href}`,
+                  })),
               },
             }),
           }}

@@ -22,6 +22,7 @@ module.exports = {
           bg: "#000000",
           card: "#111111",
           border: "#222222",
+          hover: "#1f1f1f",
         },
         // Semantic accent color - change this to update app-wide accent
         accent: {

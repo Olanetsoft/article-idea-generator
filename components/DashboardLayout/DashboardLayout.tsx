@@ -2,7 +2,7 @@ import { useAuth } from "@/contexts";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import Head from "next/head";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { Header, Footer } from "@/components";
 
 interface DashboardLayoutProps {
@@ -140,10 +140,6 @@ export function DashboardLayout({
             </div>
           </main>
           <Footer />
-          <Toaster
-            position="top-center"
-            toastOptions={{ duration: 3000 }}
-          />
         </div>
       </>
     );
@@ -257,7 +253,6 @@ export function DashboardLayout({
         </main>
 
         <Footer />
-        <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       </div>
     </>
   );

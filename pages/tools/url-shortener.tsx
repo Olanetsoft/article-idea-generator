@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Space_Grotesk } from "@next/font/google";
 import { motion, AnimatePresence } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
@@ -22,7 +22,7 @@ import {
   SHORT_URL_BASE,
 } from "@/lib/analytics";
 import { calculateAnalytics } from "@/lib/analytics/utils";
-import { isValidUrl, extractTitleFromUrl } from "@/lib/url-utils";
+import { isValidUrl, extractTitleFromUrl } from "@/lib/shared/detection";
 import type { LocalShortUrl } from "@/types/analytics";
 import {
   ClipboardCopyIcon,
@@ -814,6 +814,9 @@ export default function UrlShortenerPage(): JSX.Element {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
@@ -825,6 +828,7 @@ export default function UrlShortenerPage(): JSX.Element {
           name="twitter:description"
           content={t("tools.urlShortener.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {/* Alternate languages */}
         {locales?.map((locale) => (
@@ -995,8 +999,6 @@ export default function UrlShortenerPage(): JSX.Element {
           }}
         />
       </Head>
-
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       <Header />
 

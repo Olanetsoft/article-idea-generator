@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -392,6 +392,9 @@ export default function JsonFormatterPage(): JSX.Element {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
@@ -403,6 +406,7 @@ export default function JsonFormatterPage(): JSX.Element {
           name="twitter:description"
           content={t("tools.jsonFormatter.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {/* Alternate languages */}
         {locales.map((locale) => (
@@ -571,8 +575,6 @@ export default function JsonFormatterPage(): JSX.Element {
           }}
         />
       </Head>
-
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       <Header />
 

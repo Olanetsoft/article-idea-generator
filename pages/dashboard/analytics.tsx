@@ -4,15 +4,34 @@ import Head from "next/head";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
-import {
-  DashboardLayout,
-  ClicksChart,
-  DeviceChart,
-  GeoChart,
-  ReferrerList,
-  SourceComparison,
-} from "@/components";
+import dynamic from "next/dynamic";
+import { DashboardLayout } from "@/components";
+import { GeoChart } from "@/components/analytics/GeoChart";
+import { ReferrerList } from "@/components/analytics/ReferrerList";
+import { SourceComparison } from "@/components/analytics/SourceComparison";
 import Modal from "@/components/ui/Modal";
+
+const ClicksChart = dynamic(
+  () =>
+    import("@/components/analytics/ClicksChart").then((m) => m.ClicksChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[280px] w-full animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800/50" />
+    ),
+  },
+);
+
+const DeviceChart = dynamic(
+  () =>
+    import("@/components/analytics/DeviceChart").then((m) => m.DeviceChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[240px] w-full animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800/50" />
+    ),
+  },
+);
 import { useDismiss } from "@/hooks/useDismiss";
 import { useAuth } from "@/contexts";
 import { SITE_NAME } from "@/lib/constants";

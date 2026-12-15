@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Space_Grotesk } from "@next/font/google";
 import {
   SearchIcon,
@@ -373,8 +373,61 @@ Format: Just the abstract text, nothing else.`;
           name="keywords"
           content="article idea generator, idea generator, topic generator, blog topic generator, blog ideas generator, article ideas, content ideas generator, writing topic generator, random topic generator, blog content idea generator, article topic generator"
         />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
+        <meta name="author" content="Article Idea Generator" />
+        <meta
+          name="robots"
+          content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+        />
+        <link rel="canonical" href="https://www.articleideagenerator.com" />
+        <link
+          rel="alternate"
+          hrefLang="en"
+          href="https://www.articleideagenerator.com"
+        />
+        <link
+          rel="alternate"
+          hrefLang="x-default"
+          href="https://www.articleideagenerator.com"
+        />
+
+        {/* Open Graph */}
+        <meta property="og:site_name" content="Article Idea Generator" />
+        <meta property="og:url" content="https://www.articleideagenerator.com" />
+        <meta property="og:type" content="website" />
+        <meta
+          property="og:title"
+          content="Article Idea Generator - Free Blog Topic & Content Ideas Generator"
+        />
+        <meta
+          property="og:description"
+          content="Free AI-powered idea generator for articles, blog topics & content ideas. Generate 5 engaging titles instantly. Best topic generator for writers, bloggers & content creators."
+        />
+        <meta
+          property="og:image"
+          content="https://www.articleideagenerator.com/og-image.png"
+        />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+          property="og:image:alt"
+          content="Article Idea Generator - AI-Powered Title Generation"
+        />
+        <meta property="og:locale" content="en_US" />
+
+        {/* Twitter Card */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta
+          name="twitter:title"
+          content="Article Idea Generator - Free AI Title Generator"
+        />
+        <meta
+          name="twitter:description"
+          content="Free AI-powered article title generator that creates SEO-optimized, engaging titles instantly. Beat writer's block with AI."
+        />
+        <meta
+          name="twitter:image"
+          content="https://www.articleideagenerator.com/og-image.png"
+        />
 
         {/* Structured Data - JSON-LD */}
         <script
@@ -385,7 +438,7 @@ Format: Just the abstract text, nothing else.`;
               "@graph": [
                 {
                   "@type": "WebApplication",
-                  "@id": "https://articleideagenerator.com/#app",
+                  "@id": "https://www.articleideagenerator.com/#app",
                   name: "Article Idea Generator",
                   alternateName: [
                     "Blog Topic Generator",
@@ -402,11 +455,11 @@ Format: Just the abstract text, nothing else.`;
                   },
                   description:
                     "Free AI-powered idea generator for articles, blog topics & content ideas. Generate 5 engaging titles instantly. Best topic generator for writers and bloggers.",
-                  url: "https://articleideagenerator.com",
+                  url: "https://www.articleideagenerator.com",
                   author: {
                     "@type": "Organization",
                     name: "Article Idea Generator",
-                    url: "https://articleideagenerator.com",
+                    url: "https://www.articleideagenerator.com",
                   },
                   featureList: [
                     "AI-powered idea generator",
@@ -422,7 +475,7 @@ Format: Just the abstract text, nothing else.`;
                 },
                 {
                   "@type": "HowTo",
-                  "@id": "https://articleideagenerator.com/#howto",
+                  "@id": "https://www.articleideagenerator.com/#howto",
                   name: "How to Generate Article Ideas with AI",
                   description:
                     "Learn how to use the Article Idea Generator to create SEO-optimized article titles in seconds.",
@@ -456,8 +509,8 @@ Format: Just the abstract text, nothing else.`;
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://articleideagenerator.com/#website",
-                  url: "https://articleideagenerator.com",
+                  "@id": "https://www.articleideagenerator.com/#website",
+                  url: "https://www.articleideagenerator.com",
                   name: "Article Idea Generator",
                   alternateName: "Blog Topic Generator",
                   description:
@@ -467,7 +520,7 @@ Format: Just the abstract text, nothing else.`;
                     target: {
                       "@type": "EntryPoint",
                       urlTemplate:
-                        "https://articleideagenerator.com/?topic={search_term_string}",
+                        "https://www.articleideagenerator.com/?topic={search_term_string}",
                     },
                     "query-input": "required name=search_term_string",
                   },
@@ -632,11 +685,6 @@ Format: Just the abstract text, nothing else.`;
           )}
         </div>
 
-        <Toaster
-          position="bottom-center"
-          reverseOrder={false}
-          toastOptions={{ duration: 3000 }}
-        />
         <div className="h-px max-w-screen-md w-full border-b dark:border-dark-border"></div>
 
         <ResizablePanel>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Space_Grotesk } from "@next/font/google";
 import { motion, AnimatePresence } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -528,8 +528,6 @@ export default function TitleCasePage(): JSX.Element {
           }}
         />
       </Head>
-
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
 
       <Header />
 

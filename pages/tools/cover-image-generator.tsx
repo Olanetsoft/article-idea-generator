@@ -9,7 +9,6 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
-import { Toaster } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
@@ -1161,6 +1160,9 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={t("tools.coverImage.pageTitle")} />
@@ -1168,6 +1170,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
           name="twitter:description"
           content={t("tools.coverImage.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {locales?.map((locale) => (
           <link
@@ -1329,7 +1332,6 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       <Header />
 
       <main

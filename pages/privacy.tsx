@@ -76,7 +76,26 @@ export default function PrivacyPolicy() {
           name="description"
           content={`Privacy Policy for ${SITE_NAME}. Learn how we collect, use, and protect your data.`}
         />
+        <meta name="robots" content="index, follow" />
         <link rel="canonical" href={`${SITE_URL}/privacy`} />
+        <meta property="og:site_name" content={SITE_NAME} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${SITE_URL}/privacy`} />
+        <meta property="og:title" content={`Privacy Policy | ${SITE_NAME}`} />
+        <meta
+          property="og:description"
+          content={`Privacy Policy for ${SITE_NAME}. Learn how we collect, use, and protect your data.`}
+        />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`Privacy Policy | ${SITE_NAME}`} />
+        <meta
+          name="twitter:description"
+          content={`Privacy Policy for ${SITE_NAME}. Learn how we collect, use, and protect your data.`}
+        />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
       </Head>
 
       <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-dark-bg">
@@ -432,6 +451,19 @@ export default function PrivacyPolicy() {
                     Google OAuth <span aria-hidden="true">→</span>
                   </span>
                   <p className="text-sm mt-1">View Privacy Policy</p>
+                </a>
+                <a
+                  href="https://openai.com/policies/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 bg-gray-50 dark:bg-dark-bg rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition group"
+                >
+                  <span className="font-medium text-gray-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400">
+                    OpenAI <span aria-hidden="true">→</span>
+                  </span>
+                  <p className="text-sm mt-1">
+                    AI Title &amp; Abstract Generation — View Privacy Policy
+                  </p>
                 </a>
               </div>
             </Section>
