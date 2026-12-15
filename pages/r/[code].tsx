@@ -1,5 +1,5 @@
 import { GetServerSideProps, GetServerSidePropsContext } from "next";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import {
@@ -12,9 +12,8 @@ import {
   generateFingerprint,
   parseUtmParams,
 } from "@/lib/analytics";
-import { hashStringAsync } from "@/lib/analytics/utils";
 import { createServerClient } from "@/lib/supabase/server";
-import type { ClickEvent, LocalShortUrl } from "@/types/analytics";
+import type { ClickEvent } from "@/types/analytics";
 
 interface UrlData {
   code: string;
@@ -25,14 +24,14 @@ interface UrlData {
 
 interface RedirectPageProps {
   code: string;
-  // URL data from Supabase (if found)
+  // URL data from Supabase (if found and active/unexpired)
   supabaseUrl: {
     originalUrl: string;
     title: string | null;
   } | null;
-  // Analytics data captured server-side
+  // Analytics data captured server-side (IP is already hashed server-side for privacy)
   clickData: {
-    ip: string;
+    ipHash: string;
     userAgent: string;
     referrer: string | null;
     country: string | null;
@@ -48,7 +47,7 @@ export default function RedirectPage({
 }: RedirectPageProps) {
   const [urlData, setUrlData] = useState<UrlData | null>(null);
   const [notFound, setNotFound] = useState(false);
-  const [isRedirecting, setIsRedirecting] = useState(false);
+  const hasRedirectedRef = useRef(false);
 
   useEffect(() => {
     // First check if we have Supabase data
@@ -79,29 +78,29 @@ export default function RedirectPage({
   }, [code, supabaseUrl]);
 
   useEffect(() => {
-    if (!urlData || isRedirecting) return;
+    if (!urlData || hasRedirectedRef.current) return;
+    hasRedirectedRef.current = true;
 
-    setIsRedirecting(true);
-
-    // Check if click came from QR code scan
     const urlParams = new URLSearchParams(window.location.search);
     const sourceType = urlParams.get("source") === "qr" ? "qr" : "direct";
     const utmParams = parseUtmParams(window.location.href);
 
-    // Track the click (async to handle fingerprint generation)
-    const trackClick = async () => {
-      // Hash the IP first for privacy - never pass raw IP to fingerprint
-      const hashedIp = await hashStringAsync(clickData.ip || "");
-      // Generate fingerprint using SHA-256 (async Web Crypto API)
-      const fingerprint = await generateFingerprint(
-        clickData.userAgent,
-        hashedIp,
-        typeof navigator !== "undefined" ? navigator.language : "",
-      );
-
-      if (urlData.source === "supabase") {
-        // Track via API for Supabase URLs
+    const trackAndRedirect = async () => {
+      try {
+        // Compute privacy-preserving fingerprint, falling back safely if crypto.subtle
+        // is unavailable (e.g. non-HTTPS contexts or restricted WebViews)
+        let fingerprint = clickData.ipHash || "anon";
         try {
+          fingerprint = await generateFingerprint(
+            clickData.userAgent,
+            clickData.ipHash,
+            typeof navigator !== "undefined" ? navigator.language : "",
+          );
+        } catch {
+          // Keep server-computed ipHash fallback
+        }
+
+        if (urlData.source === "supabase") {
           await fetch("/api/urls/track", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -115,53 +114,52 @@ export default function RedirectPage({
               utmCampaign: utmParams.utm_campaign,
             }),
           });
-        } catch (error) {
-          console.error("Failed to track click:", error);
-        }
-      } else {
-        // Save to local storage for localStorage URLs
-        // Don't store raw IP for privacy - use fingerprint only
-        const event: ClickEvent = {
-          id: `${code}-${Date.now()}`,
-          shortUrlId: code,
-          timestamp: clickData.timestamp,
-          userAgent: clickData.userAgent,
-          referrer: parseReferrer(clickData.referrer),
-          country: clickData.country ?? undefined,
-          city: clickData.city ?? undefined,
-          deviceType: detectDeviceType(clickData.userAgent),
-          browser: detectBrowser(clickData.userAgent),
-          os: detectOS(clickData.userAgent),
-          fingerprint,
-          sourceType,
-          utmSource: utmParams.utm_source,
-          utmMedium: utmParams.utm_medium,
-          utmCampaign: utmParams.utm_campaign,
-        };
-
-        saveLocalClickEvent(code, event);
-      }
-
-      // Validate URL before redirect (prevent javascript: or malicious protocols)
-      try {
-        const targetUrl = new URL(urlData.originalUrl);
-        if (targetUrl.protocol === "http:" || targetUrl.protocol === "https:") {
-          window.location.replace(urlData.originalUrl);
         } else {
-          console.error("Invalid URL protocol:", targetUrl.protocol);
-          // Fallback to homepage if invalid protocol
+          const event: ClickEvent = {
+            id: `${code}-${Date.now()}`,
+            shortUrlId: code,
+            timestamp: clickData.timestamp,
+            userAgent: clickData.userAgent,
+            referrer: parseReferrer(clickData.referrer),
+            country: clickData.country ?? undefined,
+            city: clickData.city ?? undefined,
+            deviceType: detectDeviceType(clickData.userAgent),
+            browser: detectBrowser(clickData.userAgent),
+            os: detectOS(clickData.userAgent),
+            fingerprint,
+            sourceType,
+            utmSource: utmParams.utm_source,
+            utmMedium: utmParams.utm_medium,
+            utmCampaign: utmParams.utm_campaign,
+          };
+
+          saveLocalClickEvent(code, event);
+        }
+      } catch (error) {
+        console.error("Failed to track click:", error);
+      } finally {
+        // Always redirect regardless of analytics/crypto errors
+        try {
+          const targetUrl = new URL(urlData.originalUrl);
+          if (
+            targetUrl.protocol === "http:" ||
+            targetUrl.protocol === "https:"
+          ) {
+            window.location.replace(urlData.originalUrl);
+          } else {
+            console.error("Invalid URL protocol:", targetUrl.protocol);
+            window.location.replace("/");
+          }
+        } catch {
           window.location.replace("/");
         }
-      } catch {
-        // Invalid URL format
-        window.location.replace("/");
       }
     };
 
-    trackClick();
-  }, [urlData, code, clickData, isRedirecting]);
+    trackAndRedirect();
+  }, [urlData, code, clickData]);
 
-  // Show 404 page for invalid codes
+  // Show 404 page for invalid or expired codes
   if (notFound) {
     return (
       <>
@@ -271,22 +269,36 @@ export const getServerSideProps: GetServerSideProps<RedirectPageProps> = async (
 ) => {
   const { code } = context.params as { code: string };
 
-  // Get request info for analytics
+  // Hash client IP strictly server-side so raw IPs are never embedded in __NEXT_DATA__
+  const { createHash, createHmac } = await import("crypto");
+  const realIp = context.req.headers["x-real-ip"];
   const forwarded = context.req.headers["x-forwarded-for"];
-  const ip = Array.isArray(forwarded)
-    ? forwarded[0]
-    : forwarded?.split(",")[0]?.trim() || "unknown";
+  const rawIp =
+    (typeof realIp === "string" ? realIp.trim() : "") ||
+    (Array.isArray(forwarded)
+      ? forwarded[0]
+      : forwarded?.split(",")[0]?.trim()) ||
+    context.req.socket?.remoteAddress ||
+    "unknown";
+
+  const secret = process.env.IP_HASH_SECRET;
+  const ipHash = secret
+    ? createHmac("sha256", secret).update(rawIp).digest("hex").substring(0, 16)
+    : createHash("sha256").update(rawIp).digest("hex").substring(0, 16);
 
   const userAgent = context.req.headers["user-agent"] || "unknown";
   const referrer = context.req.headers.referer || null;
 
-  // Try to get geo data from Vercel headers (null if not available)
-  const country =
-    (context.req.headers["x-vercel-ip-country"] as string) || null;
-  const city = (context.req.headers["x-vercel-ip-city"] as string) || null;
+  const isVercel = process.env.VERCEL === "1";
+  const country = isVercel
+    ? (context.req.headers["x-vercel-ip-country"] as string) || null
+    : null;
+  const city = isVercel
+    ? (context.req.headers["x-vercel-ip-city"] as string) || null
+    : null;
 
   const clickData = {
-    ip,
+    ipHash,
     userAgent,
     referrer,
     country,
@@ -294,18 +306,28 @@ export const getServerSideProps: GetServerSideProps<RedirectPageProps> = async (
     timestamp: new Date().toISOString(),
   };
 
-  // Try to find the URL in Supabase first
+  // Try to find the active, unexpired URL in Supabase first
   let supabaseUrl: RedirectPageProps["supabaseUrl"] = null;
 
   try {
     const supabase = createServerClient(context.req, context.res);
     const { data } = await supabase
       .from("short_urls")
-      .select("original_url, title")
+      .select("original_url, title, is_active, expires_at")
       .eq("code", code)
-      .single<{ original_url: string; title: string | null }>();
+      .eq("is_active", true)
+      .single<{
+        original_url: string;
+        title: string | null;
+        is_active: boolean;
+        expires_at: string | null;
+      }>();
 
-    if (data) {
+    if (
+      data &&
+      data.is_active &&
+      (!data.expires_at || new Date(data.expires_at) > new Date())
+    ) {
       supabaseUrl = {
         originalUrl: data.original_url,
         title: data.title,
