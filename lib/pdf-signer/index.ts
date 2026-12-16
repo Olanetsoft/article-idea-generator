@@ -4,3 +4,4 @@
 
 export * from "./constants";
 export * from "./savePdf";
+export * from "./samplePdf";
