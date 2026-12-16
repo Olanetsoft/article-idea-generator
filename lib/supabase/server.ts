@@ -70,6 +70,16 @@ function getAllRequestCookies(
 }
 
 /**
+ * Returns true if the public Supabase URL and anon key are configured.
+ */
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+}
+
+/**
  * Returns true if the service role key is configured for server-side privileged operations.
  */
 export function isServiceRoleConfigured(): boolean {

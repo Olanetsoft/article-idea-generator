@@ -3,6 +3,7 @@ import {
   createApiClient,
   createServiceRoleClient,
   isServiceRoleConfigured,
+  isSupabaseConfigured,
 } from "@/lib/supabase/server";
 import type { InsertShortUrl, ShortUrl } from "@/types/database";
 import { nanoid } from "nanoid";
@@ -35,6 +36,18 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse,
 ) {
+  if (!isSupabaseConfigured()) {
+    if (req.method === "GET" || req.method === "DELETE") {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+    if (req.method === "POST") {
+      return res
+        .status(503)
+        .json({ error: "URL shortening service is not configured" });
+    }
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
   const supabase = createApiClient(req, res);
 
   // Get current user (optional for POST, required for GET/DELETE)
