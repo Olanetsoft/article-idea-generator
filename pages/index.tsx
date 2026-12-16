@@ -638,10 +638,10 @@ Format: Just the abstract text, nothing else.`;
             e.preventDefault();
             generateArticleTitle();
           }}
-          className="flex w-full mt-5 transition-shadow ease-linear hover:shadow-lg focus-within:shadow-lg focus-within:ring-2 focus-within:ring-violet-500 rounded-full border border-accent-500 dark:border-accent-500 p-1.5 pl-5 items-center bg-white dark:bg-dark-card"
+          className="flex w-full mt-5 transition-shadow ease-linear hover:shadow-lg focus-within:shadow-lg focus-within:ring-2 focus-within:ring-violet-500 rounded-full border border-accent-500 dark:border-accent-500 p-1.5 pl-3.5 sm:pl-5 items-center bg-white dark:bg-dark-card"
         >
           <SearchIcon
-            className="h-5 mr-3 text-accent-500 dark:text-gray-100"
+            className="h-5 w-5 mr-2.5 sm:mr-3 flex-shrink-0 text-accent-500 dark:text-gray-100"
             aria-hidden="true"
           />
           <input
@@ -650,7 +650,7 @@ Format: Just the abstract text, nothing else.`;
             type="search"
             name="topic"
             enterKeyHint="search"
-            className="flex-grow focus:outline-none dark:text-white bg-transparent text-gray-700 py-2 caret-violet-500 dark:caret-violet-400 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+            className="flex-grow min-w-0 focus:outline-none dark:text-white bg-transparent text-gray-700 py-2 text-sm sm:text-base caret-violet-500 dark:caret-violet-400 placeholder:text-gray-400 dark:placeholder:text-gray-500"
             placeholder={t("home.placeholder")}
             id="search-box"
             aria-label={t("home.placeholder")}
@@ -708,7 +708,7 @@ Format: Just the abstract text, nothing else.`;
           </div>
         )}
 
-        <div className="flex w-full max-w-screen-md items-center justify-between mt-8 mb-2 px-2 sm:ml-6">
+        <div className="flex w-full max-w-screen-md items-center justify-between mt-6 sm:mt-8 mb-2 px-1">
           <label
             htmlFor="bordered-checkbox-1"
             className="flex items-center cursor-pointer text-xs sm:text-sm md:text-base"
@@ -897,8 +897,43 @@ Format: Just the abstract text, nothing else.`;
                                 </span>
                               </button>
 
-                              {/* Clear Creator Action Bar */}
-                              <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-zinc-200/80 dark:border-dark-border">
+                              {/* Clear Creator Action Bar — symmetric 2-column grid on mobile, inline row on desktop */}
+                              <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-1.5 pt-3 border-t border-zinc-200/80 dark:border-dark-border">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    generateAbstractForArticles(cleanTitle);
+                                  }}
+                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-semibold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 rounded-lg sm:rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  aria-label={`Generate abstract for ${cleanTitle}`}
+                                  disabled={loading || abstractLoading}
+                                >
+                                  <DocumentSearchIcon
+                                    className="w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">Write Abstract</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const ok = await copyToClipboard(
+                                      cleanTitle,
+                                      t("success.copied"),
+                                    );
+                                    if (ok) trackCopyTitle(cleanTitle);
+                                  }}
+                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 rounded-lg sm:rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                >
+                                  <ClipboardCopyIcon
+                                    className="w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Copy</span>
+                                </button>
+
                                 {(() => {
                                   const saved = isTitleSaved(cleanTitle);
                                   return (
@@ -916,7 +951,7 @@ Format: Just the abstract text, nothing else.`;
                                         );
                                       }}
                                       aria-pressed={saved}
-                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                                      className={`inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-medium rounded-lg sm:rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                                         saved
                                           ? "text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border-violet-300 dark:border-violet-700"
                                           : "text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500"
@@ -924,12 +959,12 @@ Format: Just the abstract text, nothing else.`;
                                     >
                                       {saved ? (
                                         <BookmarkSolidIcon
-                                          className="w-3.5 h-3.5"
+                                          className="w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0"
                                           aria-hidden="true"
                                         />
                                       ) : (
                                         <BookmarkIcon
-                                          className="w-3.5 h-3.5"
+                                          className="w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0"
                                           aria-hidden="true"
                                         />
                                       )}
@@ -937,69 +972,9 @@ Format: Just the abstract text, nothing else.`;
                                     </button>
                                   );
                                 })()}
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    const ok = await copyToClipboard(
-                                      cleanTitle,
-                                      t("success.copied"),
-                                    );
-                                    if (ok) trackCopyTitle(cleanTitle);
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                                >
-                                  <ClipboardCopyIcon
-                                    className="w-3.5 h-3.5"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Copy</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    generateAbstractForArticles(cleanTitle);
-                                  }}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                                  aria-label={`Generate abstract for ${cleanTitle}`}
-                                  disabled={loading || abstractLoading}
-                                >
-                                  <DocumentSearchIcon
-                                    className="w-3.5 h-3.5"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Write Abstract</span>
-                                </button>
-
-                                <Link
-                                  href={`/tools/cover-image-generator?title=${encodeURIComponent(
-                                    cleanTitle.slice(0, 200),
-                                  )}`}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                                >
-                                  <PhotographIcon
-                                    className="w-3.5 h-3.5"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Create Cover</span>
-                                </Link>
-
-                                <Link
-                                  href={`/tools/title-case?text=${encodeURIComponent(
-                                    cleanTitle.slice(0, 300),
-                                  )}`}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                                >
-                                  <MenuAlt2Icon
-                                    className="w-3.5 h-3.5"
-                                    aria-hidden="true"
-                                  />
-                                  <span>Format Case</span>
-                                </Link>
 
                                 <div
-                                  className="relative ml-auto"
+                                  className="relative sm:order-last sm:ml-auto"
                                   ref={
                                     showShareMenu === index
                                       ? shareMenuRef
@@ -1014,22 +989,22 @@ Format: Just the abstract text, nothing else.`;
                                         showShareMenu === index ? null : index,
                                       );
                                     }}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:bg-zinc-50 dark:hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-md transition-colors"
+                                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:bg-zinc-50 dark:hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-lg sm:rounded-md transition-colors"
                                     aria-label="Share title"
                                     aria-expanded={showShareMenu === index}
                                   >
                                     <ShareIcon
-                                      className="h-3.5 w-3.5"
+                                      className="h-4 w-4 sm:h-3.5 sm:w-3.5 flex-shrink-0"
                                       aria-hidden="true"
                                     />
                                     <span>Share</span>
                                   </button>
                                   {showShareMenu === index && (
                                     <div
-                                      className={`absolute right-0 bg-white dark:bg-dark-card rounded-md shadow-lg border border-zinc-200 dark:border-dark-border z-20 min-w-[130px] sm:min-w-[140px] ${
+                                      className={`absolute right-0 bg-white dark:bg-dark-card rounded-lg shadow-lg border border-zinc-200 dark:border-dark-border z-20 min-w-[148px] w-full sm:w-40 ${
                                         isLastCard
-                                          ? "bottom-full mb-1"
-                                          : "mt-1"
+                                          ? "bottom-full mb-1.5"
+                                          : "mt-1.5"
                                       }`}
                                     >
                                       <button
@@ -1038,7 +1013,7 @@ Format: Just the abstract text, nothing else.`;
                                           shareOnTwitter(cleanTitle);
                                           setShowShareMenu(null);
                                         }}
-                                        className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-t-md"
+                                        className="w-full px-4 py-2.5 sm:py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-t-lg"
                                       >
                                         <svg
                                           className="w-4 h-4"
@@ -1056,7 +1031,7 @@ Format: Just the abstract text, nothing else.`;
                                           shareOnLinkedIn(cleanTitle);
                                           setShowShareMenu(null);
                                         }}
-                                        className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-b-md"
+                                        className="w-full px-4 py-2.5 sm:py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-b-lg"
                                       >
                                         <svg
                                           className="w-4 h-4"
@@ -1071,6 +1046,32 @@ Format: Just the abstract text, nothing else.`;
                                     </div>
                                   )}
                                 </div>
+
+                                <Link
+                                  href={`/tools/cover-image-generator?title=${encodeURIComponent(
+                                    cleanTitle.slice(0, 200),
+                                  )}`}
+                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 rounded-lg sm:rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                >
+                                  <PhotographIcon
+                                    className="w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">Create Cover</span>
+                                </Link>
+
+                                <Link
+                                  href={`/tools/title-case?text=${encodeURIComponent(
+                                    cleanTitle.slice(0, 300),
+                                  )}`}
+                                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 rounded-lg sm:rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                >
+                                  <MenuAlt2Icon
+                                    className="w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span className="truncate">Format Case</span>
+                                </Link>
                               </div>
                             </div>
                           </div>

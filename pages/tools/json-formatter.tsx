@@ -650,8 +650,8 @@ export default function JsonFormatterPage(): JSX.Element {
             className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200 dark:border-dark-border shadow-sm overflow-hidden"
           >
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-gray-200 dark:border-dark-border bg-gray-50 dark:bg-dark-card/50">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 p-3.5 sm:p-4 border-b border-gray-200 dark:border-dark-border bg-gray-50 dark:bg-dark-card/50">
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 {/* Indent selector */}
                 <select
                   value={indent.toString()}
@@ -663,7 +663,7 @@ export default function JsonFormatterPage(): JSX.Element {
                     )
                   }
                   aria-label="Indentation"
-                  className="px-3 py-1.5 min-h-[44px] text-sm border border-gray-200 dark:border-dark-border rounded-lg bg-white dark:bg-dark-card text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-violet-500"
+                  className="px-2.5 sm:px-3 py-1.5 min-h-[44px] text-sm border border-gray-200 dark:border-dark-border rounded-lg bg-white dark:bg-dark-card text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-violet-500"
                 >
                   {INDENT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -676,7 +676,7 @@ export default function JsonFormatterPage(): JSX.Element {
                 <button
                   onClick={handleFormat}
                   disabled={!input.trim() || !validation.isValid}
-                  className="px-4 py-1.5 min-h-[44px] text-sm font-medium bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex-1 sm:flex-none px-4 py-1.5 min-h-[44px] text-sm font-medium bg-violet-600 text-white rounded-lg hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {t("tools.jsonFormatter.format")}
                 </button>
@@ -685,13 +685,13 @@ export default function JsonFormatterPage(): JSX.Element {
                 <button
                   onClick={handleMinify}
                   disabled={!input.trim() || !validation.isValid}
-                  className="px-4 py-1.5 min-h-[44px] text-sm font-medium bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex-1 sm:flex-none px-4 py-1.5 min-h-[44px] text-sm font-medium bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {t("tools.jsonFormatter.minify")}
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-5 sm:flex items-center gap-1 sm:gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-200/80 dark:border-dark-border">
                 {/* File upload */}
                 <input
                   ref={fileInputRef}
@@ -704,24 +704,20 @@ export default function JsonFormatterPage(): JSX.Element {
                 <label
                   htmlFor="json-file-upload"
                   aria-label={t("tools.jsonFormatter.upload")}
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 cursor-pointer transition-colors"
+                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 min-h-[44px] text-[11px] sm:text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 cursor-pointer transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
                 >
-                  <UploadIcon className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {t("tools.jsonFormatter.upload")}
-                  </span>
+                  <UploadIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  <span>{t("tools.jsonFormatter.upload")}</span>
                 </label>
 
                 {/* Paste */}
                 <button
                   onClick={handlePaste}
                   aria-label={t("tools.jsonFormatter.paste")}
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
+                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 min-h-[44px] text-[11px] sm:text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
                 >
-                  <ClipboardIcon className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {t("tools.jsonFormatter.paste")}
-                  </span>
+                  <ClipboardIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  <span>{t("tools.jsonFormatter.paste")}</span>
                 </button>
 
                 {/* Copy */}
@@ -733,14 +729,14 @@ export default function JsonFormatterPage(): JSX.Element {
                       ? t("tools.jsonFormatter.copied")
                       : t("tools.jsonFormatter.copy")
                   }
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 min-h-[44px] text-[11px] sm:text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
                 >
                   {copied ? (
-                    <CheckIcon className="w-4 h-4 text-green-500" aria-hidden="true" />
+                    <CheckIcon className="w-4 h-4 text-green-500 flex-shrink-0" aria-hidden="true" />
                   ) : (
-                    <ClipboardCopyIcon className="w-4 h-4" aria-hidden="true" />
+                    <ClipboardCopyIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                   )}
-                  <span className="hidden sm:inline">
+                  <span>
                     {copied
                       ? t("tools.jsonFormatter.copied")
                       : t("tools.jsonFormatter.copy")}
@@ -752,12 +748,10 @@ export default function JsonFormatterPage(): JSX.Element {
                   onClick={handleDownload}
                   disabled={!input.trim() && !output.trim()}
                   aria-label={t("tools.jsonFormatter.download")}
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 min-h-[44px] text-[11px] sm:text-sm text-gray-600 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
                 >
-                  <DownloadIcon className="w-4 h-4" aria-hidden="true" />
-                  <span className="hidden sm:inline">
-                    {t("tools.jsonFormatter.download")}
-                  </span>
+                  <DownloadIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  <span>{t("tools.jsonFormatter.download")}</span>
                 </button>
 
                 {/* Clear */}
@@ -766,9 +760,10 @@ export default function JsonFormatterPage(): JSX.Element {
                   disabled={!input.trim()}
                   aria-label="Clear input"
                   title="Clear input"
-                  className="flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] text-sm text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-3 py-1.5 min-h-[44px] text-[11px] sm:text-sm text-gray-600 dark:text-gray-400 hover:text-red-500 dark:hover:text-red-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800"
                 >
-                  <TrashIcon className="w-4 h-4" aria-hidden="true" />
+                  <TrashIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  <span className="sm:hidden">Clear</span>
                 </button>
               </div>
             </div>

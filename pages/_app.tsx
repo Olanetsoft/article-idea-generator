@@ -91,7 +91,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
       <ThemeProvider enableSystem={true} attribute="class">
         <AuthProvider>
-          <ErrorBoundary key={router.asPath}>
+          <ErrorBoundary key={router.pathname}>
             <MotionConfig reducedMotion="user">
               <div
                 className={`${inter.variable} ${spaceGrotesk.variable} ${inter.className}`}

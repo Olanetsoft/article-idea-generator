@@ -219,32 +219,36 @@ export function DashboardLayout({
           </div>
         </div>
 
-        {/* Mobile CTA - Fixed bottom on small screens */}
-        <Link
-          href="/tools/url-shortener"
-          className="sm:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-40 flex items-center gap-2 px-4 py-3 bg-violet-600 text-white font-medium rounded-full hover:bg-violet-700 active:bg-violet-800 transition-colors shadow-lg"
-        >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            strokeWidth={2}
-            aria-hidden="true"
+        {/* Mobile CTA - Fixed bottom on link dashboard screens (hidden on Saved Workspace) */}
+        {router.pathname !== "/dashboard/saved" && (
+          <Link
+            href="/tools/url-shortener"
+            className="sm:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-6 z-40 flex items-center gap-2 px-4 py-3 bg-violet-600 text-white font-medium rounded-full hover:bg-violet-700 active:bg-violet-800 transition-colors shadow-lg"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 4v16m8-8H4"
-            />
-          </svg>
-          New Link
-        </Link>
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth={2}
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M12 4v16m8-8H4"
+              />
+            </svg>
+            New Link
+          </Link>
+        )}
 
         {/* Main Content - extra bottom padding on mobile keeps the FAB from covering content */}
         <main
           id="main-content"
-          className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 pb-24 sm:py-8 sm:pb-8"
+          className={`flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-8 ${
+            router.pathname !== "/dashboard/saved" ? "pb-24 sm:pb-8" : "pb-10"
+          }`}
         >
           <div className="mb-6">
             <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 dark:text-white">
