@@ -21,12 +21,55 @@ const SHORT_PREPOSITIONS = [
   "per",
   "via",
 ];
+// Longer prepositions lowercased in Chicago style (CMOS 17th ed.) while capitalized in AP style (4+ letters)
+const LONGER_PREPOSITIONS = [
+  "about",
+  "above",
+  "across",
+  "after",
+  "against",
+  "along",
+  "among",
+  "around",
+  "before",
+  "behind",
+  "below",
+  "beneath",
+  "beside",
+  "between",
+  "beyond",
+  "down",
+  "during",
+  "from",
+  "into",
+  "like",
+  "near",
+  "onto",
+  "over",
+  "past",
+  "through",
+  "toward",
+  "under",
+  "until",
+  "upon",
+  "with",
+  "within",
+  "without",
+];
 
-// Combined lowercase words for title case styles
-const TITLE_CASE_LOWERCASE = new Set([
+// Combined lowercase words for AP title case (only short <=3-letter minor words)
+const AP_LOWERCASE = new Set([
   ...ARTICLES,
   ...CONJUNCTIONS,
   ...SHORT_PREPOSITIONS,
+]);
+
+// Combined lowercase words for Chicago title case (articles, conjunctions, and prepositions regardless of length)
+const CHICAGO_LOWERCASE = new Set([
+  ...ARTICLES,
+  ...CONJUNCTIONS,
+  ...SHORT_PREPOSITIONS,
+  ...LONGER_PREPOSITIONS,
 ]);
 
 // ============================================================================
@@ -63,17 +106,21 @@ function capitalizeFirst(word: string): string {
 }
 
 /**
- * Preserves punctuation while transforming the word
+ * Preserves punctuation while transforming the word.
+ * Guarded so standalone punctuation tokens (e.g. "&", "-", "...") are returned unchanged.
  */
 function preservePunctuation(
   word: string,
   transform: (w: string) => string,
 ): string {
   const leadingPunct = word.match(/^[^\w]*/)?.[0] || "";
+  if (leadingPunct.length === word.length) {
+    return word;
+  }
   const trailingPunct = word.match(/[^\w]*$/)?.[0] || "";
   const core = word.slice(
     leadingPunct.length,
-    word.length - (trailingPunct.length || 0) || undefined,
+    word.length - trailingPunct.length,
   );
   return leadingPunct + transform(core) + trailingPunct;
 }
@@ -85,14 +132,29 @@ function getWords(text: string): string[] {
   return text.trim().split(/\s+/).filter(Boolean);
 }
 
+/**
+ * Splits text into programming identifier tokens, preserving camelCase/PascalCase,
+ * acronym boundaries, dots, slashes, underscores, hyphens, and whitespace.
+ */
+function splitProgrammingWords(text: string): string[] {
+  return text
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/[./_-]+/g, " ")
+    .replace(/[^\w\s]/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
 // ============================================================================
 // Writing Style Converters
 // ============================================================================
 
 /**
  * Title Case (AP Style)
- * - Capitalize major words
- * - Lowercase articles, conjunctions, short prepositions
+ * - Capitalize major words and all words with 4+ letters
+ * - Lowercase short articles, conjunctions, and short prepositions (<= 3 letters)
  * - Always capitalize first and last word
  */
 export function toTitleCaseAP(text: string): string {
@@ -106,7 +168,7 @@ export function toTitleCaseAP(text: string): string {
       const isLast = index === arr.length - 1;
 
       if (isFirst || isLast) return capitalizeFirst(w);
-      if (TITLE_CASE_LOWERCASE.has(lower)) return lower;
+      if (lower.length < 4 && AP_LOWERCASE.has(lower)) return lower;
       return capitalizeFirst(w);
     });
   });
@@ -115,8 +177,9 @@ export function toTitleCaseAP(text: string): string {
 }
 
 /**
- * Title Case (Chicago Style)
- * - Same as AP but capitalizes longer prepositions (5+ letters)
+ * Title Case (Chicago Style - CMOS 17th ed.)
+ * - Lowercases articles, coordinating conjunctions, and prepositions regardless of length
+ * - Always capitalize first and last word
  */
 export function toTitleCaseChicago(text: string): string {
   if (!text.trim()) return text;
@@ -129,7 +192,7 @@ export function toTitleCaseChicago(text: string): string {
       const isLast = index === arr.length - 1;
 
       if (isFirst || isLast) return capitalizeFirst(w);
-      if (TITLE_CASE_LOWERCASE.has(lower)) return lower;
+      if (CHICAGO_LOWERCASE.has(lower)) return lower;
       return capitalizeFirst(w);
     });
   });
@@ -202,12 +265,7 @@ export function toLowerCase(text: string): string {
 export function toCamelCase(text: string): string {
   if (!text.trim()) return text;
 
-  const words = text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .split(/[\s_-]+/)
-    .filter(Boolean);
-
+  const words = splitProgrammingWords(text);
   return words
     .map((word, index) => {
       const lower = word.toLowerCase();
@@ -222,12 +280,7 @@ export function toCamelCase(text: string): string {
 export function toPascalCase(text: string): string {
   if (!text.trim()) return text;
 
-  const words = text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .split(/[\s_-]+/)
-    .filter(Boolean);
-
+  const words = splitProgrammingWords(text);
   return words.map((word) => capitalizeFirst(word.toLowerCase())).join("");
 }
 
@@ -236,14 +289,9 @@ export function toPascalCase(text: string): string {
  */
 export function toSnakeCase(text: string): string {
   if (!text.trim()) return text;
-
-  return text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s-]+/g, "_")
-    .replace(/([a-z])([A-Z])/g, "$1_$2")
-    .replace(/_+/g, "_")
-    .toLowerCase();
+  return splitProgrammingWords(text)
+    .map((w) => w.toLowerCase())
+    .join("_");
 }
 
 /**
@@ -251,14 +299,9 @@ export function toSnakeCase(text: string): string {
  */
 export function toKebabCase(text: string): string {
   if (!text.trim()) return text;
-
-  return text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_]+/g, "-")
-    .replace(/([a-z])([A-Z])/g, "$1-$2")
-    .replace(/-+/g, "-")
-    .toLowerCase();
+  return splitProgrammingWords(text)
+    .map((w) => w.toLowerCase())
+    .join("-");
 }
 
 /**
@@ -266,14 +309,9 @@ export function toKebabCase(text: string): string {
  */
 export function toConstantCase(text: string): string {
   if (!text.trim()) return text;
-
-  return text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s-]+/g, "_")
-    .replace(/([a-z])([A-Z])/g, "$1_$2")
-    .replace(/_+/g, "_")
-    .toUpperCase();
+  return splitProgrammingWords(text)
+    .map((w) => w.toUpperCase())
+    .join("_");
 }
 
 /**
@@ -281,14 +319,9 @@ export function toConstantCase(text: string): string {
  */
 export function toDotCase(text: string): string {
   if (!text.trim()) return text;
-
-  return text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_-]+/g, ".")
-    .replace(/([a-z])([A-Z])/g, "$1.$2")
-    .replace(/\.+/g, ".")
-    .toLowerCase();
+  return splitProgrammingWords(text)
+    .map((w) => w.toLowerCase())
+    .join(".");
 }
 
 /**
@@ -296,14 +329,9 @@ export function toDotCase(text: string): string {
  */
 export function toPathCase(text: string): string {
   if (!text.trim()) return text;
-
-  return text
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_-]+/g, "/")
-    .replace(/([a-z])([A-Z])/g, "$1/$2")
-    .replace(/\/+/g, "/")
-    .toLowerCase();
+  return splitProgrammingWords(text)
+    .map((w) => w.toLowerCase())
+    .join("/");
 }
 
 // ============================================================================
@@ -355,6 +383,8 @@ export function detectCase(text: string): string | null {
   if (!text.trim()) return null;
 
   const trimmed = text.trim();
+  // Require at least one alphabetic character so pure digits/symbols aren't labeled UPPERCASE
+  if (!/[a-zA-Z]/.test(trimmed)) return null;
 
   // Single word or no spaces - check programming cases
   if (!trimmed.includes(" ")) {
@@ -381,7 +411,7 @@ export function detectCase(text: string): string | null {
     }
   }
 
-  // Text with spaces
+  // Text with spaces or single plain word
   if (trimmed === trimmed.toUpperCase()) {
     return "UPPERCASE";
   }
@@ -390,28 +420,39 @@ export function detectCase(text: string): string | null {
   }
 
   const words = trimmed.split(/\s+/);
+  const alphaWords = words.filter((w) => /[a-zA-Z]/.test(w));
 
-  // Check Start Case (all words capitalized)
-  const allCapitalized = words.every(
+  // Check Start Case (all alphabetic words capitalized)
+  const allCapitalized = alphaWords.every(
     (word) =>
-      /^[A-Z]/.test(word) && word.slice(1) === word.slice(1).toLowerCase(),
+      /^[A-Z]/.test(word.replace(/^[^\w]*/, "")) &&
+      word.replace(/^[^\w]*/, "").slice(1) ===
+        word.replace(/^[^\w]*/, "").slice(1).toLowerCase(),
   );
-  if (allCapitalized && words.length > 1) {
+  if (allCapitalized && alphaWords.length > 1) {
     return "Start Case";
   }
 
-  // Check sentence case
-  const firstWordCap = /^[A-Z]/.test(words[0]);
-  const restLower = words
-    .slice(1)
-    .every((w) => w === w.toLowerCase() || /^[A-Z][a-z]*$/.test(w));
-  if (firstWordCap && restLower && words.length > 1) {
+  // Check Title Case (matches AP, Chicago, or APA title case)
+  if (
+    alphaWords.length > 1 &&
+    (trimmed === toTitleCaseAP(trimmed) ||
+      trimmed === toTitleCaseChicago(trimmed) ||
+      trimmed === toTitleCaseAPA(trimmed))
+  ) {
+    return "Title Case";
+  }
+
+  // Check sentence case (first word capitalized, remaining words lowercase except sentence starts)
+  if (alphaWords.length > 1 && trimmed === toSentenceCase(trimmed)) {
     return "Sentence case";
   }
 
   // Check alternating case
   let isAlternating = true;
-  let expectUpper = /[A-Z]/.test(trimmed[0]);
+  let expectUpper = /[A-Z]/.test(
+    trimmed.match(/[a-zA-Z]/)?.[0] || "",
+  );
   for (const char of trimmed) {
     if (/[a-zA-Z]/.test(char)) {
       const isUpper = char === char.toUpperCase();

@@ -11,6 +11,10 @@ module.exports = {
   darkMode: "class",
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        display: ["var(--font-space-grotesk)", "system-ui", "sans-serif"],
+      },
       screens: {
         xs: "475px",
       },
@@ -22,6 +26,7 @@ module.exports = {
           bg: "#000000",
           card: "#111111",
           border: "#222222",
+          hover: "#1f1f1f",
         },
         // Semantic accent color - change this to update app-wide accent
         accent: {

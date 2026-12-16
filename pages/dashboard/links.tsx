@@ -69,7 +69,7 @@ export default function LinksPage() {
 
   const fetchLinks = async () => {
     try {
-      const response = await fetch("/api/urls");
+      const response = await fetch("/api/urls?limit=100");
       if (!response.ok) throw new Error("Failed to fetch links");
 
       const { urls } = await response.json();
@@ -95,9 +95,12 @@ export default function LinksPage() {
   const handleDelete = async (id: string, code: string) => {
     setDeletingId(id);
     try {
-      const response = await fetch(`/api/urls?code=${code}`, {
-        method: "DELETE",
-      });
+      const response = await fetch(
+        `/api/urls?id=${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        },
+      );
 
       if (!response.ok) throw new Error("Failed to delete link");
 
@@ -393,7 +396,7 @@ export default function LinksPage() {
                       </svg>
                     </Link>
                     <Link
-                      href={`/tools/qr-code-generator?url=https://aigl.ink/r/${link.code}`}
+                      href={`/tools/qr-code-generator?url=${encodeURIComponent(`https://aigl.ink/r/${link.code}?source=qr`)}`}
                       className="p-3 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
                       title="Generate QR Code"
                       aria-label={`Generate QR code for aigl.ink/r/${link.code}`}

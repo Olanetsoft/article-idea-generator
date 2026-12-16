@@ -120,5 +120,6 @@ function formatDate(dateString: string): string {
   return date.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }

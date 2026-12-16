@@ -2,9 +2,8 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { motion, AnimatePresence } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
@@ -22,7 +21,7 @@ import {
   SHORT_URL_BASE,
 } from "@/lib/analytics";
 import { calculateAnalytics } from "@/lib/analytics/utils";
-import { isValidUrl, extractTitleFromUrl } from "@/lib/url-utils";
+import { isValidUrl, extractTitleFromUrl } from "@/lib/shared/detection";
 import type { LocalShortUrl } from "@/types/analytics";
 import {
   ClipboardCopyIcon,
@@ -40,11 +39,6 @@ import {
 // Constants
 // ============================================================================
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 const MAX_HISTORY_ITEMS = 10;
 const HISTORY_STORAGE_KEY = "url-shortener-history";
@@ -608,57 +602,49 @@ export default function UrlShortenerPage(): JSX.Element {
     }
 
     try {
-      let shortened: string;
-      let newItem: HistoryItem;
-
-      // Try API first (works for everyone, associates with user if logged in)
-      try {
-        const response = await fetch("/api/urls", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            originalUrl: normalizedUrl,
-            title: extractTitleFromUrl(normalizedUrl),
-          }),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          shortened = data.shortUrl;
-
-          newItem = {
-            id: data.id,
-            originalUrl: normalizedUrl,
-            shortUrl: shortened,
-            createdAt: Date.now(),
-            clicks: 0,
-            source: user ? "supabase" : "local",
-          };
-        } else {
-          throw new Error("API unavailable");
-        }
-      } catch {
-        // Fallback to local creation if API fails
-        const trackedUrl = createTrackedShortUrl(normalizedUrl);
-        shortened = trackedUrl.shortUrl;
-
-        newItem = {
-          id: trackedUrl.id,
+      const response = await fetch("/api/urls", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           originalUrl: normalizedUrl,
-          shortUrl: shortened,
-          createdAt: Date.now(),
-          clicks: 0,
-          source: "local",
-        };
+          title: extractTitleFromUrl(normalizedUrl),
+        }),
+      });
+
+      if (!response.ok) {
+        let errorMsg = t("tools.urlShortener.errorGeneric");
+        try {
+          const errData = await response.json();
+          if (typeof errData?.error === "string" && errData.error.trim()) {
+            errorMsg = errData.error;
+          }
+        } catch {
+          // Non-JSON error response
+        }
+        throw new Error(errorMsg);
       }
 
-      const newHistory = [newItem, ...history].slice(0, MAX_HISTORY_ITEMS);
-      setHistory(newHistory);
+      const data = await response.json();
+      const shortened: string = data.shortUrl;
 
-      // Save to localStorage for non-logged-in users
-      if (!user) {
-        saveHistory(newHistory);
-      }
+      const newItem: HistoryItem = {
+        id: data.id,
+        originalUrl: normalizedUrl,
+        shortUrl: shortened,
+        createdAt: Date.now(),
+        clicks: 0,
+        source: "supabase",
+      };
+
+      setHistory((prev) => {
+        const updated = user
+          ? [newItem, ...prev]
+          : [newItem, ...prev].slice(0, MAX_HISTORY_ITEMS);
+        if (!user) {
+          saveHistory(updated);
+        }
+        return updated;
+      });
 
       setShortUrl(shortened);
       toast.success(t("tools.urlShortener.successMessage"));
@@ -814,6 +800,9 @@ export default function UrlShortenerPage(): JSX.Element {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         {/* Twitter */}
         <meta name="twitter:card" content="summary_large_image" />
@@ -825,6 +814,7 @@ export default function UrlShortenerPage(): JSX.Element {
           name="twitter:description"
           content={t("tools.urlShortener.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {/* Alternate languages */}
         {locales?.map((locale) => (
@@ -996,8 +986,6 @@ export default function UrlShortenerPage(): JSX.Element {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-
       <Header />
 
       <main
@@ -1044,7 +1032,7 @@ export default function UrlShortenerPage(): JSX.Element {
           </div>
 
           <h1
-            className={`text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 ${spaceGrotesk.className}`}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
           >
             {t("tools.urlShortener.title")}
           </h1>
@@ -1074,6 +1062,7 @@ export default function UrlShortenerPage(): JSX.Element {
 
               <form
                 onSubmit={handleSubmit}
+                noValidate
                 className="flex flex-col sm:flex-row gap-3"
               >
                 <div className="flex-1 relative">
@@ -1087,7 +1076,8 @@ export default function UrlShortenerPage(): JSX.Element {
                     ref={inputRef}
                     id="url-input"
                     name="url"
-                    type="url"
+                    type="text"
+                    inputMode="url"
                     autoComplete="url"
                     spellCheck={false}
                     value={url}
@@ -1378,7 +1368,7 @@ export default function UrlShortenerPage(): JSX.Element {
             className="mt-12"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
             >
               {t("tools.urlShortener.whyUseTitle")}
             </h2>
@@ -1445,7 +1435,7 @@ export default function UrlShortenerPage(): JSX.Element {
             className="mt-12"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
             >
               {t("tools.urlShortener.useCasesTitle")}
             </h2>
@@ -1492,7 +1482,7 @@ export default function UrlShortenerPage(): JSX.Element {
             className="mt-12 sm:mt-16"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display"
             >
               Frequently Asked Questions
             </h2>
