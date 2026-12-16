@@ -633,6 +633,7 @@ const ElementToolbar = ({
       onClick={(e) => e.stopPropagation()}
       onMouseDown={(e) => e.stopPropagation()}
       onTouchStart={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       {element.type === "text" && onEditText && (
         <button
@@ -1569,6 +1570,9 @@ const PDFViewer = ({
                     }
                     onBlur={() => setEditingTextId(null)}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing || e.keyCode === 229) {
+                        return;
+                      }
                       if (e.key === "Enter" || e.key === "Escape") {
                         e.stopPropagation();
                         setEditingTextId(null);
