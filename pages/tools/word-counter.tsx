@@ -2,7 +2,6 @@ import { useState, useCallback, useRef } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import { StatsPanel, type TextStats } from "@/components/tools";
@@ -11,11 +10,6 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { SITE_URL, SITE_NAME, LOCALE_MAP } from "@/lib/constants";
 import { trackToolUsage } from "@/lib/gtag";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 // Common English stop words to filter from keyword analysis
 const STOP_WORDS = new Set([
@@ -532,7 +526,7 @@ export default function WordCounterPage(): JSX.Element {
         {/* Page Header */}
         <div className="w-full max-w-screen-lg text-center mb-8">
           <h1
-            className={`${spaceGrotesk.className} text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 dark:text-white mb-4`}
+            className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 dark:text-white mb-4"
           >
             {t("tools.wordCounter.title")}
           </h1>
@@ -608,7 +602,7 @@ export default function WordCounterPage(): JSX.Element {
         {/* About Section */}
         <section className="w-full max-w-screen-lg mt-12">
           <h2
-            className={`text-2xl font-bold text-zinc-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+            className="text-2xl font-bold text-zinc-900 dark:text-white mb-4 font-display"
           >
             {t("tools.wordCounter.aboutTitle")}
           </h2>
@@ -705,7 +699,7 @@ export default function WordCounterPage(): JSX.Element {
         {/* FAQ Section */}
         <section className="w-full max-w-screen-lg mt-12">
           <h2
-            className={`text-2xl font-bold text-zinc-900 dark:text-white mb-6 ${spaceGrotesk.className}`}
+            className="text-2xl font-bold text-zinc-900 dark:text-white mb-6 font-display"
           >
             Frequently Asked Questions
           </h2>

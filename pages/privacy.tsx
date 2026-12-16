@@ -1,6 +1,5 @@
 import Head from "next/head";
 import Link from "next/link";
-import { Space_Grotesk } from "@next/font/google";
 import { Header, Footer } from "@/components";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import {
@@ -17,11 +16,6 @@ import {
   MailIcon,
 } from "@heroicons/react/outline";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 interface SectionProps {
   icon: React.ReactNode;
@@ -76,7 +70,26 @@ export default function PrivacyPolicy() {
           name="description"
           content={`Privacy Policy for ${SITE_NAME}. Learn how we collect, use, and protect your data.`}
         />
+        <meta name="robots" content="index, follow" />
         <link rel="canonical" href={`${SITE_URL}/privacy`} />
+        <meta property="og:site_name" content={SITE_NAME} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`${SITE_URL}/privacy`} />
+        <meta property="og:title" content={`Privacy Policy | ${SITE_NAME}`} />
+        <meta
+          property="og:description"
+          content={`Privacy Policy for ${SITE_NAME}. Learn how we collect, use, and protect your data.`}
+        />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`Privacy Policy | ${SITE_NAME}`} />
+        <meta
+          name="twitter:description"
+          content={`Privacy Policy for ${SITE_NAME}. Learn how we collect, use, and protect your data.`}
+        />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
       </Head>
 
       <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-dark-bg">
@@ -112,7 +125,7 @@ export default function PrivacyPolicy() {
               <ShieldCheckIcon className="w-10 h-10 text-violet-600 dark:text-violet-400" />
             </div>
             <h1
-              className={`${spaceGrotesk.className} text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-3`}
+              className="font-display text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-3"
             >
               Privacy Policy
             </h1>
@@ -432,6 +445,19 @@ export default function PrivacyPolicy() {
                     Google OAuth <span aria-hidden="true">→</span>
                   </span>
                   <p className="text-sm mt-1">View Privacy Policy</p>
+                </a>
+                <a
+                  href="https://openai.com/policies/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 bg-gray-50 dark:bg-dark-bg rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-800 transition group"
+                >
+                  <span className="font-medium text-gray-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400">
+                    OpenAI <span aria-hidden="true">→</span>
+                  </span>
+                  <p className="text-sm mt-1">
+                    AI Title &amp; Abstract Generation — View Privacy Policy
+                  </p>
                 </a>
               </div>
             </Section>

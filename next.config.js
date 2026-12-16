@@ -1,5 +1,102 @@
 /** @type {import('next').NextConfig} */
-const withPWA = require("next-pwa");
+const runtimeCaching = [
+  {
+    urlPattern: /^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,
+    handler: "CacheFirst",
+    options: {
+      cacheName: "google-fonts-webfonts",
+      expiration: {
+        maxEntries: 8,
+        maxAgeSeconds: 365 * 24 * 60 * 60,
+      },
+    },
+  },
+  {
+    urlPattern: /^https:\/\/fonts\.(?:googleapis)\.com\/.*/i,
+    handler: "StaleWhileRevalidate",
+    options: {
+      cacheName: "google-fonts-stylesheets",
+      expiration: {
+        maxEntries: 8,
+        maxAgeSeconds: 7 * 24 * 60 * 60,
+      },
+    },
+  },
+  {
+    urlPattern: ({ url }) =>
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.origin === self.origin &&
+      (url.pathname.startsWith("/api/") ||
+        url.pathname.startsWith("/auth/") ||
+        url.pathname.startsWith("/r/") ||
+        url.pathname.startsWith("/dashboard") ||
+        url.pathname.startsWith("/analytics/")),
+    handler: "NetworkOnly",
+  },
+  {
+    urlPattern: ({ url }) =>
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.origin === self.origin &&
+      /\.(?:eot|otf|ttc|ttf|woff|woff2)$/i.test(url.pathname),
+    handler: "StaleWhileRevalidate",
+    options: {
+      cacheName: "static-font-assets",
+      expiration: {
+        maxEntries: 16,
+        maxAgeSeconds: 7 * 24 * 60 * 60,
+      },
+    },
+  },
+  {
+    urlPattern: ({ url }) =>
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.origin === self.origin &&
+      /\.(?:jpg|jpeg|gif|png|svg|ico|webp)$/i.test(url.pathname),
+    handler: "StaleWhileRevalidate",
+    options: {
+      cacheName: "static-image-assets",
+      expiration: {
+        maxEntries: 64,
+        maxAgeSeconds: 24 * 60 * 60,
+      },
+    },
+  },
+  {
+    urlPattern: ({ url }) =>
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.origin === self.origin &&
+      /\.(?:js|css)$/i.test(url.pathname),
+    handler: "StaleWhileRevalidate",
+    options: {
+      cacheName: "static-assets",
+      expiration: {
+        maxEntries: 64,
+        maxAgeSeconds: 24 * 60 * 60,
+      },
+    },
+  },
+];
+
+const withPWA = require("next-pwa")({
+  dest: "public",
+  register: true,
+  disable: process.env.NODE_ENV === "development",
+  skipWaiting: true,
+  runtimeCaching,
+});
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://www.googletagmanager.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
+  "font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
+  "img-src 'self' data: blob: https://images.unsplash.com https://*.googleusercontent.com https://www.google-analytics.com https://www.googletagmanager.com",
+  "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://region1.google-analytics.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://staticimgly.com https://*.staticimgly.com https://cdn.jsdelivr.net https://unpkg.com",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
 
 const securityHeaders = [
   {
@@ -9,10 +106,6 @@ const securityHeaders = [
   {
     key: "Strict-Transport-Security",
     value: "max-age=63072000; includeSubDomains; preload",
-  },
-  {
-    key: "X-XSS-Protection",
-    value: "1; mode=block",
   },
   {
     key: "X-Frame-Options",
@@ -30,13 +123,14 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(self), geolocation=()",
   },
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy,
+  },
 ];
 
-module.exports = {
+const nextConfig = {
   reactStrictMode: true,
-  images: {
-    domains: ["i.imgur.com", "www.google.com", "media.giphy.com"],
-  },
   // Internationalization configuration
   i18n: {
     locales: ["en"],
@@ -51,10 +145,6 @@ module.exports = {
       },
     ];
   },
-  ...withPWA({
-    dest: "public",
-    register: true,
-    disable: process.env.NODE_ENV === "development",
-    skipWaiting: true,
-  }),
 };
+
+module.exports = withPWA(nextConfig);

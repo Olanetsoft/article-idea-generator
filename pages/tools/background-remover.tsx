@@ -2,9 +2,8 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -29,11 +28,6 @@ import {
 type BackgroundType = "transparent" | "solid" | "image" | "blur";
 type ProcessingStatus = "idle" | "loading" | "processing" | "done" | "error";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const PRESET_COLORS = [
@@ -533,13 +527,42 @@ export default function BackgroundRemover() {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={LOCALE_MAP[locale] || "en_US"} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={pageTitle} />
         <meta name="twitter:description" content={pageDescription} />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebApplication",
+              name: "AI Background Remover",
+              description: pageDescription,
+              url: canonicalUrl,
+              applicationCategory: "MultimediaApplication",
+              operatingSystem: "Any",
+              offers: {
+                "@type": "Offer",
+                price: "0",
+                priceCurrency: "USD",
+              },
+              featureList: [
+                "100% browser-based AI background removal",
+                "Transparent PNG and white-backed JPG export",
+                "Solid color, custom image, and blur background replacements",
+                "No file uploads to external servers",
+                "Free with no watermarks or signup",
+              ],
+            }),
+          }}
+        />
       </Head>
 
       <Header />
-      <Toaster position="top-center" />
       <canvas ref={canvasRef} className="hidden" />
 
       <main
@@ -584,7 +607,7 @@ export default function BackgroundRemover() {
             {t("tools.backgroundRemover.badge")}
           </div>
           <h1
-            className={`text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4 font-display"
           >
             {t("tools.backgroundRemover.h1Title")}
           </h1>
@@ -651,7 +674,7 @@ export default function BackgroundRemover() {
                     />
                   </div>
                   <h3
-                    className={`text-xl font-semibold text-gray-900 dark:text-white mb-2 ${spaceGrotesk.className}`}
+                    className="text-xl font-semibold text-gray-900 dark:text-white mb-2 font-display"
                   >
                     {t("tools.backgroundRemover.uploadTitle")}
                   </h3>
@@ -682,7 +705,7 @@ export default function BackgroundRemover() {
                 />
               </div>
               <h3
-                className={`text-xl font-semibold text-gray-900 dark:text-white mb-2 ${spaceGrotesk.className}`}
+                className="text-xl font-semibold text-gray-900 dark:text-white mb-2 font-display"
               >
                 {t("tools.backgroundRemover.processing")}
               </h3>
@@ -723,9 +746,7 @@ export default function BackgroundRemover() {
                   aria-hidden="true"
                 />
               </div>
-              <h3
-                className={`text-xl font-semibold text-gray-900 dark:text-white mb-2 ${spaceGrotesk.className}`}
-              >
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2 font-display">
                 Background removal failed
               </h3>
               <p className="text-gray-500 dark:text-gray-400 mb-6 max-w-md mx-auto">
@@ -910,7 +931,7 @@ export default function BackgroundRemover() {
                 className="bg-white dark:bg-dark-card rounded-2xl shadow-lg border border-gray-200 dark:border-dark-border p-6"
               >
                 <h3
-                  className={`text-lg font-semibold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+                  className="text-lg font-semibold text-gray-900 dark:text-white mb-4 font-display"
                 >
                   {t("tools.backgroundRemover.backgroundOptions")}
                 </h3>
@@ -1061,7 +1082,7 @@ export default function BackgroundRemover() {
               className="mt-12"
             >
               <h2
-                className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+                className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
               >
                 {t("tools.backgroundRemover.featuresTitle")}
               </h2>
@@ -1090,7 +1111,7 @@ export default function BackgroundRemover() {
               className="mt-12 sm:mt-16"
             >
               <h2
-                className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
+                className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display"
               >
                 Frequently Asked Questions
               </h2>

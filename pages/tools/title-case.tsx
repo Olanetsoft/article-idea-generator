@@ -2,9 +2,8 @@ import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { motion, AnimatePresence } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -31,11 +30,6 @@ import {
 // Constants
 // ============================================================================
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 const CATEGORY_CONFIG: Record<
   CaseCategory,
@@ -539,8 +533,6 @@ export default function TitleCasePage(): JSX.Element {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-
       <Header />
 
       <main
@@ -577,7 +569,7 @@ export default function TitleCasePage(): JSX.Element {
         {/* Hero Section */}
         <section className="text-center mb-6 w-full">
           <h1
-            className={`text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-3 ${spaceGrotesk.className}`}
+            className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-3 font-display"
           >
             {t("tools.titleCase.title")}
           </h1>
@@ -729,7 +721,7 @@ export default function TitleCasePage(): JSX.Element {
         {/* About Section */}
         <section className="w-full bg-white dark:bg-dark-card rounded-2xl border border-gray-200 dark:border-dark-border p-6 sm:p-8 mb-8">
           <h2
-            className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+            className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
           >
             {t("tools.titleCase.aboutTitle")}
           </h2>
@@ -795,7 +787,7 @@ export default function TitleCasePage(): JSX.Element {
         {/* FAQ Section */}
         <section className="w-full">
           <h2
-            className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
+            className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display"
           >
             Frequently Asked Questions
           </h2>

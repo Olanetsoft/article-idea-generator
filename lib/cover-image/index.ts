@@ -19,6 +19,3 @@ export {
   getFontById,
   drawCoverImage,
 } from "./canvas";
-
-// Canvas Editor (Fabric.js integration)
-export { useCanvasEditor } from "./canvas-editor";

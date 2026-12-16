@@ -2,9 +2,8 @@ import { useState, useCallback, useRef, useMemo, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { QRCodeCanvas } from "qrcode.react";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -91,11 +90,6 @@ import {
 // Constants
 // ============================================================================
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 // QR Content Type Config
 const QR_TYPES: {
@@ -1377,8 +1371,6 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
-
       <Header />
 
       <main
@@ -1415,7 +1407,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         {/* Page Header */}
         <div className="w-full max-w-screen-lg text-center mb-8">
           <h1
-            className={`${spaceGrotesk.className} text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 dark:text-white mb-4`}
+            className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 dark:text-white mb-4"
           >
             {t("tools.qrCode.h1Title") || t("tools.qrCode.title")}
           </h1>
@@ -2569,7 +2561,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         <section className="w-full max-w-screen-lg mt-8 sm:mt-12">
           <div className="bg-zinc-50 dark:bg-darkOffset rounded-xl p-4 sm:p-6 lg:p-8 border border-zinc-200 dark:border-dark-border">
             <h2
-              className={`${spaceGrotesk.className} text-2xl font-bold text-zinc-900 dark:text-white mb-6`}
+              className="font-display text-2xl font-bold text-zinc-900 dark:text-white mb-6"
             >
               {t("tools.qrCode.aboutTitle")}
             </h2>
@@ -2655,7 +2647,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         <section className="w-full max-w-screen-lg mt-12">
           <div className="bg-zinc-50 dark:bg-darkOffset rounded-xl p-6 sm:p-8 border border-zinc-200 dark:border-dark-border">
             <h2
-              className={`${spaceGrotesk.className} text-2xl font-bold text-zinc-900 dark:text-white mb-4`}
+              className="font-display text-2xl font-bold text-zinc-900 dark:text-white mb-4"
             >
               {t("tools.qrCode.useCasesTitle")}
             </h2>
@@ -2741,7 +2733,7 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         <section className="w-full max-w-screen-lg mt-12">
           <div className="bg-white dark:bg-dark-card rounded-xl p-6 sm:p-8 border border-zinc-200 dark:border-dark-border">
             <h2
-              className={`${spaceGrotesk.className} text-2xl font-bold text-zinc-900 dark:text-white mb-6`}
+              className="font-display text-2xl font-bold text-zinc-900 dark:text-white mb-6"
             >
               Frequently Asked Questions
             </h2>

@@ -7,9 +7,7 @@ import { useRef, useState, useCallback } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
-import { Toaster } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
@@ -78,11 +76,6 @@ import type {
 // Constants
 // ============================================================================
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 // Tab configuration
 const TABS: { id: TabId; labelKey: string; icon: JSX.Element }[] = [
@@ -1160,6 +1153,9 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={t("tools.coverImage.pageTitle")} />
@@ -1167,6 +1163,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
           name="twitter:description"
           content={t("tools.coverImage.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {locales?.map((locale) => (
           <link
@@ -1328,7 +1325,6 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       <Header />
 
       <main
@@ -1375,7 +1371,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
           </div>
 
           <h1
-            className={`text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 ${spaceGrotesk.className}`}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
           >
             {t("tools.coverImage.title")}
           </h1>
@@ -1461,7 +1457,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
             className="mt-12"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
             >
               {t("tools.coverImage.featuresTitle")}
             </h2>
@@ -1489,7 +1485,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
             className="mt-12 sm:mt-16"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display"
             >
               Frequently Asked Questions
             </h2>
