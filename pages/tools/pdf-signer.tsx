@@ -3,7 +3,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion } from "framer-motion";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
@@ -2427,7 +2427,6 @@ export default function PDFSigner() {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       <Header />
 
       <main
