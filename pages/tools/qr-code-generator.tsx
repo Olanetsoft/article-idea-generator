@@ -1563,51 +1563,107 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         <div className="flex flex-col lg:flex-row lg:items-stretch gap-6 w-full max-w-screen-lg">
           {/* Left Panel - Input & Settings */}
           <div className="flex-1 bg-zinc-50 dark:bg-darkOffset rounded-xl border border-zinc-200 dark:border-dark-border overflow-hidden">
-            {/* Tabs */}
-            <div className="flex border-b border-zinc-200 dark:border-dark-border">
-              <button
-                onClick={() => setActiveTab("content")}
-                className={`flex-1 px-4 py-3.5 sm:py-3 text-sm font-medium transition-colors ${
-                  activeTab === "content"
-                    ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-white dark:bg-dark-card"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-                }`}
-              >
-                {t("tools.qrCode.tabContent")}
-              </button>
-              <button
-                onClick={() => setActiveTab("style")}
-                className={`flex-1 px-4 py-3.5 sm:py-3 text-sm font-medium transition-colors flex items-center justify-center gap-1 sm:gap-1.5 ${
-                  activeTab === "style"
-                    ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-white dark:bg-dark-card"
-                    : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-                }`}
-              >
-                {t("tools.qrCode.tabStyle")}
-                <span className="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 rounded-full font-semibold uppercase tracking-wide">
-                  + Logo
-                </span>
-              </button>
-              {/* Batch tab - only show for URL content type */}
-              {contentType === "url" && (
-                <button
-                  onClick={() => setActiveTab("batch")}
-                  className={`flex-1 px-4 py-3.5 sm:py-3 text-sm font-medium transition-colors flex items-center justify-center gap-1.5 ${
-                    activeTab === "batch"
-                      ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-white dark:bg-dark-card"
-                      : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
-                  }`}
+            {/* WAI-ARIA Tabs */}
+            {(() => {
+              const qrTabs: Array<"content" | "style" | "batch"> =
+                contentType === "url"
+                  ? ["content", "style", "batch"]
+                  : ["content", "style"];
+              const handleQrTabKeyDown = (
+                e: React.KeyboardEvent<HTMLButtonElement>,
+                current: "content" | "style" | "batch",
+              ) => {
+                const idx = qrTabs.indexOf(current);
+                let nextIdx: number | null = null;
+                if (e.key === "ArrowRight") nextIdx = (idx + 1) % qrTabs.length;
+                else if (e.key === "ArrowLeft")
+                  nextIdx = (idx - 1 + qrTabs.length) % qrTabs.length;
+                else if (e.key === "Home") nextIdx = 0;
+                else if (e.key === "End") nextIdx = qrTabs.length - 1;
+                if (nextIdx !== null) {
+                  e.preventDefault();
+                  const next = qrTabs[nextIdx];
+                  setActiveTab(next);
+                  document.getElementById(`qr-tab-${next}`)?.focus();
+                }
+              };
+              return (
+                <div
+                  role="tablist"
+                  aria-label="QR code configuration"
+                  className="flex border-b border-zinc-200 dark:border-dark-border"
                 >
-                  <CollectionIcon className="w-4 h-4" />
-                  <span>{t("tools.qrCode.tabBatch")}</span>
-                  <span className="text-[10px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 rounded-full font-semibold uppercase tracking-wide">
-                    New
-                  </span>
-                </button>
-              )}
-            </div>
+                  <button
+                    id="qr-tab-content"
+                    role="tab"
+                    type="button"
+                    aria-selected={activeTab === "content"}
+                    aria-controls="qr-tabpanel"
+                    tabIndex={activeTab === "content" ? 0 : -1}
+                    onClick={() => setActiveTab("content")}
+                    onKeyDown={(e) => handleQrTabKeyDown(e, "content")}
+                    className={`flex-1 min-h-[44px] px-4 py-3.5 sm:py-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
+                      activeTab === "content"
+                        ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-white dark:bg-dark-card"
+                        : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {t("tools.qrCode.tabContent")}
+                  </button>
+                  <button
+                    id="qr-tab-style"
+                    role="tab"
+                    type="button"
+                    aria-selected={activeTab === "style"}
+                    aria-controls="qr-tabpanel"
+                    tabIndex={activeTab === "style" ? 0 : -1}
+                    onClick={() => setActiveTab("style")}
+                    onKeyDown={(e) => handleQrTabKeyDown(e, "style")}
+                    className={`flex-1 min-h-[44px] px-4 py-3.5 sm:py-3 text-sm font-medium transition-colors flex items-center justify-center gap-1 sm:gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
+                      activeTab === "style"
+                        ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-white dark:bg-dark-card"
+                        : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {t("tools.qrCode.tabStyle")}
+                    <span className="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 rounded-full font-semibold uppercase tracking-wide">
+                      + Logo
+                    </span>
+                  </button>
+                  {/* Batch tab - only show for URL content type */}
+                  {contentType === "url" && (
+                    <button
+                      id="qr-tab-batch"
+                      role="tab"
+                      type="button"
+                      aria-selected={activeTab === "batch"}
+                      aria-controls="qr-tabpanel"
+                      tabIndex={activeTab === "batch" ? 0 : -1}
+                      onClick={() => setActiveTab("batch")}
+                      onKeyDown={(e) => handleQrTabKeyDown(e, "batch")}
+                      className={`flex-1 min-h-[44px] px-4 py-3.5 sm:py-3 text-sm font-medium transition-colors flex items-center justify-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
+                        activeTab === "batch"
+                          ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-white dark:bg-dark-card"
+                          : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <CollectionIcon className="w-4 h-4" aria-hidden="true" />
+                      <span>{t("tools.qrCode.tabBatch")}</span>
+                      <span className="text-[10px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full font-semibold uppercase tracking-wide">
+                        New
+                      </span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
 
-            <div className="p-4 sm:p-6">
+            <div
+              id="qr-tabpanel"
+              role="tabpanel"
+              aria-labelledby={`qr-tab-${activeTab}`}
+              className="p-4 sm:p-6"
+            >
               {activeTab === "content" ? (
                 <div className="space-y-6">
                   {/* Form */}

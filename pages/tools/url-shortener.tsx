@@ -164,12 +164,12 @@ function HistoryItemCard({
           {truncateUrl(item.originalUrl, 60)}
         </p>
         <div className="flex items-center gap-3 mt-1">
-          <p className="text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <p className="text-xs text-gray-600 dark:text-gray-400 flex items-center gap-1">
             <ClockIcon className="w-3 h-3" aria-hidden="true" />
             {formatDate(item.createdAt)}
           </p>
           {typeof item.clicks === "number" && (
-            <p className="text-xs tabular-nums text-gray-400 dark:text-gray-500 flex items-center gap-1">
+            <p className="text-xs tabular-nums text-gray-600 dark:text-gray-400 flex items-center gap-1">
               <ChartBarIcon className="w-3 h-3" aria-hidden="true" />
               {item.clicks} {item.clicks === 1 ? "click" : "clicks"}
             </p>
@@ -429,7 +429,7 @@ function AnalyticsModal({ item, onClose }: AnalyticsModalProps) {
                             {event.browser || "Unknown"}
                           </span>
                         </div>
-                        <span className="text-xs text-gray-400 dark:text-gray-500">
+                        <span className="text-xs text-gray-600 dark:text-gray-400">
                           {new Date(event.timestamp).toLocaleString()}
                         </span>
                       </div>

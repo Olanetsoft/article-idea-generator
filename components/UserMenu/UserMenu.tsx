@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { useAuth } from "@/contexts";
@@ -63,7 +63,7 @@ function MenuItem({
       href={href}
       onClick={onClick}
       role="menuitem"
-      className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+      className="flex items-center gap-3 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
     >
       {icon}
       {label}
@@ -75,12 +75,49 @@ export function UserMenu() {
   const { user, profile, isLoading, signOut } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const focusFirstOnOpenRef = useRef(false);
 
   // Close on outside click / Escape, returning focus to the trigger
   useDismiss(menuRef, isOpen, () => setIsOpen(false), {
     returnFocusRef: triggerRef,
   });
+
+  // Focus first menuitem when opened via keyboard
+  useEffect(() => {
+    if (isOpen && focusFirstOnOpenRef.current) {
+      focusFirstOnOpenRef.current = false;
+      const firstItem = menuPanelRef.current?.querySelector<HTMLElement>(
+        '[role="menuitem"]',
+      );
+      firstItem?.focus();
+    }
+  }, [isOpen]);
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const items = Array.from(
+      menuPanelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ||
+        [],
+    );
+    if (items.length === 0) return;
+
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      items[(currentIndex + 1) % items.length]?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      items[(currentIndex - 1 + items.length) % items.length]?.focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      items[0]?.focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
 
   const handleSignOut = async () => {
     try {
@@ -123,10 +160,21 @@ export function UserMenu() {
       <button
         ref={triggerRef}
         onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+            if (!isOpen) {
+              focusFirstOnOpenRef.current = true;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setIsOpen(true);
+              }
+            }
+          }
+        }}
         aria-label="Account menu"
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        className="flex items-center gap-2 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        className="flex items-center gap-2 p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
       >
         <UserAvatar
           avatarUrl={avatarUrl}
@@ -138,8 +186,10 @@ export function UserMenu() {
 
       {isOpen && (
         <div
+          ref={menuPanelRef}
           role="menu"
           aria-label="Account"
+          onKeyDown={handleMenuKeyDown}
           className="absolute right-0 mt-2 w-64 bg-white dark:bg-dark-card rounded-xl shadow-xl border border-gray-200 dark:border-dark-border overflow-hidden overscroll-contain z-50"
         >
           {/* User info */}
@@ -231,7 +281,7 @@ export function UserMenu() {
             <button
               onClick={handleSignOut}
               role="menuitem"
-              className="flex items-center gap-3 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+              className="flex items-center gap-3 w-full px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
             >
               <svg
                 className="w-4 h-4"

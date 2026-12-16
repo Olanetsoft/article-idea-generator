@@ -821,7 +821,7 @@ export default function JsonFormatterPage(): JSX.Element {
                     : ""
                 }`}
               >
-                <div className="absolute top-3 left-4 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+                <div className="absolute top-3 left-4 text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
                   {t("tools.jsonFormatter.input")}
                 </div>
                 <textarea
@@ -864,7 +864,7 @@ export default function JsonFormatterPage(): JSX.Element {
 
               {/* Output */}
               <div className="relative bg-gray-50 dark:bg-dark-card/30">
-                <div className="absolute top-3 left-4 text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">
+                <div className="absolute top-3 left-4 text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
                   {t("tools.jsonFormatter.output")}
                 </div>
                 <textarea
