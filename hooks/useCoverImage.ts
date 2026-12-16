@@ -6,6 +6,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import { toast } from "react-hot-toast";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useSavedWorkspace } from "@/hooks/useSavedWorkspace";
 import { trackToolUsage } from "@/lib/gtag";
 import {
   CoverSettings,
@@ -103,6 +104,7 @@ interface UseCoverImageReturn {
 export function useCoverImage(): UseCoverImageReturn {
   const { t } = useTranslation();
   const router = useRouter();
+  const { saveCoverPreset, getCoverPresetById } = useSavedWorkspace();
 
   // State
   const [settings, setSettings] = useState<CoverSettings>(DEFAULT_SETTINGS);
@@ -132,26 +134,49 @@ export function useCoverImage(): UseCoverImageReturn {
     }
   }, []);
 
-  // Pre-fill title/subtitle when arriving from another tool (e.g. Article Idea Generator)
+  // Pre-fill title/subtitle or restore a saved cover preset (?preset=<id>)
   useEffect(() => {
     if (!router.isReady) return;
+    const rawPreset = router.query.preset;
+    const presetId = typeof rawPreset === "string" ? rawPreset.trim() : "";
     const rawTitle = router.query.title;
     const rawSubtitle = router.query.subtitle;
     const queryTitle =
       typeof rawTitle === "string" ? rawTitle.trim().slice(0, 200) : "";
     const querySubtitle =
       typeof rawSubtitle === "string" ? rawSubtitle.trim().slice(0, 240) : "";
-    const queryKey = `${queryTitle}|${querySubtitle}`;
+    const queryKey = `${presetId}|${queryTitle}|${querySubtitle}`;
 
-    if ((queryTitle || querySubtitle) && appliedQueryRef.current !== queryKey) {
+    if (
+      (presetId || queryTitle || querySubtitle) &&
+      appliedQueryRef.current !== queryKey
+    ) {
       appliedQueryRef.current = queryKey;
+      if (presetId) {
+        const preset = getCoverPresetById(presetId);
+        if (preset) {
+          setSettings((prev) => ({
+            ...prev,
+            ...preset.settings,
+            customLogo: null,
+          }));
+          toast.success(`Loaded preset "${preset.name}"`);
+          return;
+        }
+      }
       setSettings((prev) => ({
         ...prev,
         ...(queryTitle ? { title: queryTitle } : {}),
         ...(querySubtitle ? { subtitle: querySubtitle } : {}),
       }));
     }
-  }, [router.isReady, router.query.title, router.query.subtitle]);
+  }, [
+    router.isReady,
+    router.query.preset,
+    router.query.title,
+    router.query.subtitle,
+    getCoverPresetById,
+  ]);
 
   // Computed values
   const currentSize = useMemo(() => getCurrentSize(settings), [settings]);
@@ -168,16 +193,17 @@ export function useCoverImage(): UseCoverImageReturn {
     [],
   );
 
-  // Save settings to localStorage
+  // Save settings to localStorage AND add a reusable preset to Saved Workspace
   const saveSettings = useCallback(() => {
     try {
       const toSave = { ...settings, customLogo: null };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-      toast.success(t("tools.coverImage.settingsSaved"));
+      saveCoverPreset(settings);
+      toast.success("Saved to your Workspace!");
     } catch (e) {
       console.error("Failed to save settings:", e);
     }
-  }, [settings, t]);
+  }, [settings, saveCoverPreset]);
 
   // Apply a template
   const applyTemplate = useCallback(
