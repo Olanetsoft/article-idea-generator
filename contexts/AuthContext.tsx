@@ -86,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let isMounted = true;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
     const initAuth = async () => {
       try {
@@ -95,7 +96,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // users; onAuthStateChange will still correct the state afterwards.
         const timeoutPromise = new Promise<{ data: { session: null } }>(
           (resolve) => {
-            setTimeout(() => resolve({ data: { session: null } }), 10000);
+            timeoutId = setTimeout(
+              () => resolve({ data: { session: null } }),
+              10000,
+            );
           },
         );
 
@@ -121,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         console.error("Error initializing auth:", error);
       } finally {
+        if (timeoutId) clearTimeout(timeoutId);
         if (isMounted) {
           setIsLoading(false);
         }
@@ -159,6 +164,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       isMounted = false;
+      if (timeoutId) clearTimeout(timeoutId);
       subscription.unsubscribe();
     };
   }, [supabase]);
@@ -173,9 +179,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null);
       // Save the current page URL to redirect back after sign-in
       // Only set if not already set (callers may have set a custom return URL)
-      if (!localStorage.getItem("auth_redirect")) {
-        const currentPath = window.location.pathname + window.location.search;
-        localStorage.setItem("auth_redirect", currentPath);
+      try {
+        if (!localStorage.getItem("auth_redirect")) {
+          const currentPath = window.location.pathname + window.location.search;
+          localStorage.setItem("auth_redirect", currentPath);
+        }
+      } catch {
+        // Ignore storage errors in restricted browsing modes
       }
 
       const { error } = await supabase.auth.signInWithOAuth({

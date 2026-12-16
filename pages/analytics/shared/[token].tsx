@@ -3,7 +3,11 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createServerClient } from "@/lib/supabase/server";
+import {
+  createServerClient,
+  createServiceRoleClient,
+  isServiceRoleConfigured,
+} from "@/lib/supabase/server";
 
 // Shared card treatment matching the dashboard (border, no shadow)
 const CARD_STYLES =
@@ -141,9 +145,10 @@ export default function SharedAnalyticsPage({
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [period, setPeriod] = useState<string>("30d");
+  const [queryReady, setQueryReady] = useState(false);
   const hasReadQueryRef = useRef(false);
 
-  // Read initial period from the URL once
+  // Read initial period from the URL once before firing the first fetch
   useEffect(() => {
     if (!router.isReady || hasReadQueryRef.current) return;
     hasReadQueryRef.current = true;
@@ -154,6 +159,7 @@ export default function SharedAnalyticsPage({
     ) {
       setPeriod(qPeriod);
     }
+    setQueryReady(true);
   }, [router.isReady, router.query]);
 
   const handlePeriodChange = (p: string) => {
@@ -169,30 +175,39 @@ export default function SharedAnalyticsPage({
     });
   };
 
-  const fetchAnalytics = useCallback(async () => {
-    if (!code || !token) return;
-    setLoading(true);
-    setFetchError(null);
-    try {
-      const res = await fetch(
-        `/api/analytics/shared?token=${token}&period=${period}`,
-      );
-      if (!res.ok) {
-        throw new Error("Failed to load analytics");
+  const fetchAnalytics = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!code || !token || !queryReady) return;
+      setLoading(true);
+      setFetchError(null);
+      try {
+        const res = await fetch(
+          `/api/analytics/shared?token=${encodeURIComponent(token)}&period=${encodeURIComponent(period)}`,
+          { signal },
+        );
+        if (!res.ok) {
+          throw new Error("Failed to load analytics");
+        }
+        const data = await res.json();
+        setAnalytics(data);
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+        setFetchError(
+          "We couldn't load these analytics. Please check your connection and try again.",
+        );
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
       }
-      const data = await res.json();
-      setAnalytics(data);
-    } catch {
-      setFetchError(
-        "We couldn't load these analytics. Please check your connection and try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [code, token, period]);
+    },
+    [code, token, period, queryReady],
+  );
 
   useEffect(() => {
-    fetchAnalytics();
+    const controller = new AbortController();
+    fetchAnalytics(controller.signal);
+    return () => controller.abort();
   }, [fetchAnalytics]);
 
   if (error) {
@@ -200,6 +215,7 @@ export default function SharedAnalyticsPage({
       <div className="min-h-screen bg-gray-50 dark:bg-black flex items-center justify-center">
         <Head>
           <title>Analytics Not Found | aigl.ink</title>
+          <meta name="robots" content="noindex, nofollow" />
         </Head>
         <main id="main-content" className="text-center p-8">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
@@ -218,6 +234,7 @@ export default function SharedAnalyticsPage({
           Shared Analytics {analytics?.code ? `- ${analytics.code}` : ""} |
           aigl.ink
         </title>
+        <meta name="robots" content="noindex, nofollow" />
       </Head>
 
       <main
@@ -292,7 +309,7 @@ export default function SharedAnalyticsPage({
           >
             <p className="mb-4">{fetchError}</p>
             <button
-              onClick={fetchAnalytics}
+              onClick={() => fetchAnalytics()}
               className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
             >
               Try again
@@ -607,8 +624,11 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     return { props: { error: "Invalid share link" } };
   }
 
-  // Create a Supabase client using the centralized wrapper for consistent cookie handling
-  const supabase = createServerClient(context.req, context.res);
+  // Use service-role client server-side because analytics_share_tokens RLS is owner-only;
+  // lookup is strictly scoped to this single active token.
+  const supabase = isServiceRoleConfigured()
+    ? createServiceRoleClient()
+    : createServerClient(context.req, context.res);
 
   // Verify the share token exists and is valid
   const { data: shareToken, error } = await supabase
@@ -621,7 +641,7 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
       short_urls!inner(code)
     `,
     )
-    .eq("token", token)
+    .eq("token", token.trim())
     .eq("is_active", true)
     .single();
 

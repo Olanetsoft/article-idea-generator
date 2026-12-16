@@ -11,13 +11,15 @@ interface RateLimitEntry {
 // In-memory store (resets on server restart)
 const rateLimitStore = new Map<string, RateLimitEntry>();
 
-// Cleanup old entries every 5 minutes
+// Cleanup old entries every 5 minutes (or immediately if map grows too large)
 const CLEANUP_INTERVAL = 5 * 60 * 1000;
+const MAX_STORE_ENTRIES = 10_000;
 let lastCleanup = Date.now();
 
 function cleanup() {
   const now = Date.now();
-  if (now - lastCleanup < CLEANUP_INTERVAL) return;
+  const forceCleanup = rateLimitStore.size >= MAX_STORE_ENTRIES;
+  if (!forceCleanup && now - lastCleanup < CLEANUP_INTERVAL) return;
 
   lastCleanup = now;
   const keysToDelete: string[] = [];
@@ -27,6 +29,15 @@ function cleanup() {
     }
   });
   keysToDelete.forEach((key) => rateLimitStore.delete(key));
+
+  // Hard cap: evict oldest entries if store is still above max size
+  if (rateLimitStore.size >= MAX_STORE_ENTRIES) {
+    const excess = rateLimitStore.size - MAX_STORE_ENTRIES + 1;
+    const keys = Array.from(rateLimitStore.keys());
+    for (let i = 0; i < excess && i < keys.length; i++) {
+      rateLimitStore.delete(keys[i]);
+    }
+  }
 }
 
 export interface RateLimitConfig {
@@ -100,6 +111,9 @@ export function checkRateLimit(
  * Pre-configured rate limiters for different endpoints
  */
 export const RateLimits = {
+  // AI content generation: 10 requests per minute per IP
+  generate: { limit: 10, windowSec: 60, prefix: "generate" },
+
   // Click tracking: 100 requests per minute per IP
   // Generous to allow legitimate high-traffic links
   track: { limit: 100, windowSec: 60, prefix: "track" },
@@ -115,6 +129,9 @@ export const RateLimits = {
   // Export: 5 exports per minute per IP
   // Exports can be expensive
   export: { limit: 5, windowSec: 60, prefix: "export" },
+
+  // Share token management: 15 requests per minute per IP
+  share: { limit: 15, windowSec: 60, prefix: "share" },
 } as const;
 
 /**

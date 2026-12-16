@@ -51,8 +51,8 @@ This creates:
      - `http://localhost:3000` (for development)
      - `https://your-production-domain.com`
    - Authorized redirect URIs:
-     - `http://localhost:3000/auth/callback`
-     - `https://your-production-domain.com/auth/callback`
+     - `http://localhost:3000/api/auth/callback`
+     - `https://your-production-domain.com/api/auth/callback`
      - `https://<your-project-ref>.supabase.co/auth/v1/callback`
 6. Save the **Client ID** and **Client Secret**
 
@@ -71,8 +71,10 @@ Create or update your `.env.local` file:
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+# Server-only key required for click tracking, anonymous short URLs, and shared analytics
+SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
 
-# Site URL (for auth redirects)
+# Site URL (for auth redirects and share links)
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
@@ -83,6 +85,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 3. Copy:
    - **Project URL** → `NEXT_PUBLIC_SUPABASE_URL`
    - **anon public key** → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - **service_role secret key** → `SUPABASE_SERVICE_ROLE_KEY` (keep strictly server-side)
 
 ## Step 5: Configure Authentication URLs
 
@@ -92,8 +95,8 @@ In Supabase dashboard:
 2. Set:
    - **Site URL**: `http://localhost:3000` (for dev) or your production URL
    - **Redirect URLs**: Add all allowed redirect URLs:
-     - `http://localhost:3000/auth/callback`
-     - `https://your-production-domain.com/auth/callback`
+     - `http://localhost:3000/api/auth/callback`
+     - `https://your-production-domain.com/api/auth/callback`
 
 ## Step 6: Test the Integration
 
