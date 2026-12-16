@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -777,7 +776,51 @@ export default function UrlShortenerPage(): JSX.Element {
   const ogLocale = LOCALE_MAP[currentLocale || "en"] || "en_US";
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-white to-gray-50 dark:from-dark-bg dark:to-darkOffset">
+    <ToolPageLayout
+      toolId="url-shortener"
+      breadcrumbLabel={t("tools.urlShortener.name")}
+      title={t("tools.urlShortener.title")}
+      subtitle={t("tools.urlShortener.subtitle")}
+      maxWidthClassName="max-w-3xl"
+      badge={
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
+          <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("tools.urlShortener.badge")}
+        </div>
+      }
+      overlays={
+        <>
+          {showAnalytics && (
+            <AnalyticsModal
+              item={showAnalytics}
+              onClose={() => setShowAnalytics(null)}
+            />
+          )}
+          <ConfirmDialog
+            isOpen={showClearHistoryConfirm}
+            onClose={() => setShowClearHistoryConfirm(false)}
+            onConfirm={handleClearHistory}
+            title="Clear all links?"
+            message={
+              user
+                ? "This permanently deletes all your saved links and their analytics from your account. This cannot be undone."
+                : "This permanently deletes all your saved links and their locally stored analytics. This cannot be undone."
+            }
+            confirmLabel="Delete all"
+          />
+          <ConfirmDialog
+            isOpen={pendingDeleteId !== null}
+            onClose={() => setPendingDeleteId(null)}
+            onConfirm={() => {
+              if (pendingDeleteId) handleDeleteHistoryItem(pendingDeleteId);
+            }}
+            title="Delete this link?"
+            message="This permanently deletes the short link and its analytics. Anyone using the link will no longer be redirected. This cannot be undone."
+            confirmLabel="Delete"
+          />
+        </>
+      }
+    >
       <Head>
         <title>{t("tools.urlShortener.pageTitle")}</title>
         <meta
@@ -986,64 +1029,8 @@ export default function UrlShortenerPage(): JSX.Element {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 max-w-7xl mx-auto"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-3xl mb-4" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.urlShortener.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-6 sm:mb-8 w-full max-w-3xl"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium mb-4">
-            <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("tools.urlShortener.badge")}
-          </div>
-
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
-          >
-            {t("tools.urlShortener.title")}
-          </h1>
-
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            {t("tools.urlShortener.subtitle")}
-          </p>
-        </motion.div>
-
         {/* Main Content */}
-        <div className="w-full max-w-3xl">
+        <div className="w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1551,50 +1538,7 @@ export default function UrlShortenerPage(): JSX.Element {
               ))}
             </div>
           </motion.section>
-
-          {/* Related Tools */}
-          <RelatedTools
-            currentToolId="url-shortener"
-            containerClassName="max-w-3xl"
-          />
         </div>
-      </main>
-
-      <Footer />
-
-      {/* Analytics Modal */}
-      {showAnalytics && (
-        <AnalyticsModal
-          item={showAnalytics}
-          onClose={() => setShowAnalytics(null)}
-        />
-      )}
-
-      {/* Confirm: clear all history */}
-      <ConfirmDialog
-        isOpen={showClearHistoryConfirm}
-        onClose={() => setShowClearHistoryConfirm(false)}
-        onConfirm={handleClearHistory}
-        title="Clear all links?"
-        message={
-          user
-            ? "This permanently deletes all your saved links and their analytics from your account. This cannot be undone."
-            : "This permanently deletes all your saved links and their locally stored analytics. This cannot be undone."
-        }
-        confirmLabel="Delete all"
-      />
-
-      {/* Confirm: delete single link */}
-      <ConfirmDialog
-        isOpen={pendingDeleteId !== null}
-        onClose={() => setPendingDeleteId(null)}
-        onConfirm={() => {
-          if (pendingDeleteId) handleDeleteHistoryItem(pendingDeleteId);
-        }}
-        title="Delete this link?"
-        message="This permanently deletes the short link and its analytics. Anyone using the link will no longer be redirected. This cannot be undone."
-        confirmLabel="Delete"
-      />
-    </div>
+    </ToolPageLayout>
   );
 }

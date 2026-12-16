@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { QRCodeCanvas } from "qrcode.react";
 import { toast } from "react-hot-toast";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useDismiss } from "@/hooks/useDismiss";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -1097,7 +1096,33 @@ export default function QRCodeGeneratorPage(): JSX.Element {
   const pageTitle = `${t("tools.qrCode.pageTitle")} | ${SITE_NAME}`;
 
   return (
-    <div className="flex flex-col items-center m-0 min-h-screen">
+    <ToolPageLayout
+      toolId="qr-code-generator"
+      breadcrumbLabel={t("tools.qrCode.name")}
+      title={t("tools.qrCode.h1Title") || t("tools.qrCode.title")}
+      subtitle={t("tools.qrCode.subtitle")}
+      maxWidthClassName="max-w-screen-lg"
+      overlays={
+        <>
+          <ConfirmDialog
+            isOpen={showResetConfirm}
+            onClose={() => setShowResetConfirm(false)}
+            onConfirm={handleReset}
+            title="Reset QR code?"
+            message="This will clear the current content, style, and preview. This cannot be undone."
+            confirmLabel="Reset"
+          />
+          <ConfirmDialog
+            isOpen={showClearHistoryConfirm}
+            onClose={() => setShowClearHistoryConfirm(false)}
+            onConfirm={handleClearHistory}
+            title="Clear history?"
+            message="This permanently deletes all QR codes from your history. This cannot be undone."
+            confirmLabel="Clear"
+          />
+        </>
+      }
+    >
       <Head>
         <title>{pageTitle}</title>
         <meta name="description" content={t("tools.qrCode.pageDescription")} />
@@ -1371,53 +1396,8 @@ export default function QRCodeGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center justify-center w-full flex-1 px-4 py-8 sm:py-12"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-screen-lg mb-6" aria-label="Breadcrumb">
-          <ol className="flex items-center text-sm text-zinc-500 dark:text-zinc-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li className="mx-2" aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li className="mx-2" aria-hidden="true">/</li>
-            <li className="text-zinc-900 dark:text-white font-medium">
-              {t("tools.qrCode.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Page Header */}
-        <div className="w-full max-w-screen-lg text-center mb-8">
-          <h1
-            className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 dark:text-white mb-4"
-          >
-            {t("tools.qrCode.h1Title") || t("tools.qrCode.title")}
-          </h1>
-          <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
-            {t("tools.qrCode.subtitle")}
-          </p>
-        </div>
-
         {/* QR Type Selector */}
-        <div className="w-full max-w-screen-lg mb-6">
+        <div className="w-full mb-6">
           {/* Main types - always visible */}
           <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
             {QR_TYPES.filter((t) => t.category === "basic")
@@ -2941,33 +2921,6 @@ export default function QRCodeGeneratorPage(): JSX.Element {
             </div>
           </div>
         </section>
-
-        {/* Related Tools */}
-        <RelatedTools
-          currentToolId="qr-code-generator"
-          containerClassName="max-w-screen-lg"
-        />
-
-        <ConfirmDialog
-          isOpen={showResetConfirm}
-          onClose={() => setShowResetConfirm(false)}
-          onConfirm={handleReset}
-          title="Reset QR code?"
-          message="This will clear the current content, style, and preview. This cannot be undone."
-          confirmLabel="Reset"
-        />
-
-        <ConfirmDialog
-          isOpen={showClearHistoryConfirm}
-          onClose={() => setShowClearHistoryConfirm(false)}
-          onConfirm={handleClearHistory}
-          title="Clear history?"
-          message="This permanently deletes all QR codes from your history. This cannot be undone."
-          confirmLabel="Clear"
-        />
-      </main>
-
-      <Footer />
-    </div>
+    </ToolPageLayout>
   );
 }
