@@ -12,7 +12,9 @@ import {
   PhotographIcon,
   MenuAlt2Icon,
   DocumentTextIcon,
+  BookmarkIcon,
 } from "@heroicons/react/outline";
+import { BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/solid";
 import { ArrowSmRightIcon } from "@heroicons/react/solid";
 import { AnimatePresence, motion } from "framer-motion";
 
@@ -26,6 +28,7 @@ import {
 } from "@/components";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
+import { useSavedWorkspace } from "@/hooks/useSavedWorkspace";
 import {
   trackGenerateTitles,
   trackGenerateAbstract,
@@ -61,6 +64,7 @@ async function parseErrorMessage(
 export default function Home(): JSX.Element {
   const { t, locale } = useTranslation();
   const router = useRouter();
+  const { isTitleSaved, toggleSaveTitle } = useSavedWorkspace();
   const [loading, setLoading] = useState<boolean>(false);
   const [abstractLoading, setAbstractLoading] = useState<boolean>(false);
   const [seoEnabled, setSeoEnabled] = useState<boolean>(false);
@@ -895,6 +899,44 @@ Format: Just the abstract text, nothing else.`;
 
                               {/* Clear Creator Action Bar */}
                               <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-zinc-200/80 dark:border-dark-border">
+                                {(() => {
+                                  const saved = isTitleSaved(cleanTitle);
+                                  return (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nowSaved = toggleSaveTitle(
+                                          cleanTitle,
+                                          { topic: text, seoEnabled },
+                                        );
+                                        toast.success(
+                                          nowSaved
+                                            ? "Saved to your Workspace!"
+                                            : "Removed from Saved Workspace",
+                                        );
+                                      }}
+                                      aria-pressed={saved}
+                                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium rounded-md border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                                        saved
+                                          ? "text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border-violet-300 dark:border-violet-700"
+                                          : "text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500"
+                                      }`}
+                                    >
+                                      {saved ? (
+                                        <BookmarkSolidIcon
+                                          className="w-3.5 h-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      ) : (
+                                        <BookmarkIcon
+                                          className="w-3.5 h-3.5"
+                                          aria-hidden="true"
+                                        />
+                                      )}
+                                      <span>{saved ? "Saved" : "Save"}</span>
+                                    </button>
+                                  );
+                                })()}
                                 <button
                                   type="button"
                                   onClick={async () => {

@@ -23,6 +23,7 @@ import {
 } from "@heroicons/react/outline";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
+import { useSavedWorkspace } from "@/hooks/useSavedWorkspace";
 import { tools, TOOL_CATEGORY_LABELS } from "@/lib/tools-config";
 import type { ToolIcon } from "@/types";
 import { UserMenu, UserMenuMobile } from "@/components/UserMenu";
@@ -45,6 +46,7 @@ export default function Header() {
   const { systemTheme, theme, setTheme } = useTheme();
   const { t } = useTranslation();
   const router = useRouter();
+  const { totalCount: savedCount } = useSavedWorkspace();
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -117,6 +119,7 @@ export default function Header() {
 
   const navLinks = [
     { href: "/", label: t("header.home") },
+    { href: "/dashboard/saved", label: "Saved", badge: savedCount },
     { href: "/faq", label: "FAQ" },
   ];
 
@@ -213,13 +216,18 @@ export default function Header() {
                   key={link.href}
                   href={link.href}
                   aria-current={isActiveLink(link.href) ? "page" : undefined}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg font-medium transition-colors ${
                     isActiveLink(link.href)
                       ? "text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30"
                       : "text-gray-700 dark:text-gray-300 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
                   }`}
                 >
                   {link.label}
+                  {mounted && typeof link.badge === "number" && link.badge > 0 && (
+                    <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 tabular-nums">
+                      {link.badge}
+                    </span>
+                  )}
                 </Link>
               ))}
 
@@ -391,13 +399,18 @@ export default function Header() {
                   key={link.href}
                   href={link.href}
                   aria-current={isActiveLink(link.href) ? "page" : undefined}
-                  className={`flex items-center gap-3 px-4 py-3.5 mx-2 rounded-xl font-medium transition-colors ${
+                  className={`flex items-center justify-between gap-3 px-4 py-3.5 mx-2 rounded-xl font-medium transition-colors ${
                     isActiveLink(link.href)
                       ? "text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30"
                       : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 active:scale-[0.98]"
                   }`}
                 >
-                  {link.label}
+                  <span>{link.label}</span>
+                  {mounted && typeof link.badge === "number" && link.badge > 0 && (
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/50 text-violet-700 dark:text-violet-300 tabular-nums">
+                      {link.badge}
+                    </span>
+                  )}
                 </Link>
               ))}
 

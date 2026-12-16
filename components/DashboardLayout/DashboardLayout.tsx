@@ -9,6 +9,8 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
   title: string;
   description?: string;
+  /** Allow guests to view local browser-saved workspace items without forcing sign-in */
+  allowGuest?: boolean;
 }
 
 interface NavItem {
@@ -19,6 +21,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Overview", exactMatch: true },
+  { href: "/dashboard/saved", label: "Saved" },
   { href: "/dashboard/links", label: "My Links" },
   { href: "/dashboard/analytics", label: "Analytics" },
 ];
@@ -27,6 +30,7 @@ export function DashboardLayout({
   children,
   title,
   description,
+  allowGuest = false,
 }: DashboardLayoutProps) {
   const { user, isLoading, signInWithGoogle } = useAuth();
   const router = useRouter();
@@ -70,8 +74,8 @@ export function DashboardLayout({
     );
   }
 
-  // Not signed in state
-  if (!user) {
+  // Not signed in state (unless page explicitly supports guest local workspace)
+  if (!user && !allowGuest) {
     return (
       <>
         <Head>
