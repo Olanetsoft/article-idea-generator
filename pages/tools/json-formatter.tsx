@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
 import { SITE_URL, SITE_NAME, LOCALE_MAP } from "@/lib/constants";
@@ -410,7 +409,29 @@ export default function JsonFormatterPage(): JSX.Element {
   const ogLocale = LOCALE_MAP[currentLocale] || "en_US";
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-white to-gray-50 dark:from-dark-bg dark:to-darkOffset">
+    <ToolPageLayout
+      toolId="json-formatter"
+      breadcrumbLabel={t("tools.jsonFormatter.name")}
+      title={t("tools.jsonFormatter.title")}
+      subtitle={t("tools.jsonFormatter.subtitle")}
+      maxWidthClassName="max-w-5xl"
+      badge={
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
+          <CodeIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("tools.jsonFormatter.badge")}
+        </div>
+      }
+      overlays={
+        <ConfirmDialog
+          isOpen={showClearConfirm}
+          onClose={() => setShowClearConfirm(false)}
+          onConfirm={handleClear}
+          title="Clear input?"
+          message="This will remove the JSON in the input and output areas. This cannot be undone."
+          confirmLabel="Clear"
+        />
+      }
+    >
       <Head>
         <title>{t("tools.jsonFormatter.pageTitle")}</title>
         <meta
@@ -620,64 +641,8 @@ export default function JsonFormatterPage(): JSX.Element {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 max-w-7xl mx-auto"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-5xl mb-4" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.jsonFormatter.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-6 sm:mb-8 w-full max-w-3xl"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium mb-4">
-            <CodeIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("tools.jsonFormatter.badge")}
-          </div>
-
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
-          >
-            {t("tools.jsonFormatter.title")}
-          </h1>
-
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            {t("tools.jsonFormatter.subtitle")}
-          </p>
-        </motion.div>
-
         {/* Main Content */}
-        <div className="w-full max-w-5xl">
+        <div className="w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1072,25 +1037,7 @@ export default function JsonFormatterPage(): JSX.Element {
               ))}
             </div>
           </motion.section>
-
-          {/* Related Tools */}
-          <RelatedTools
-            currentToolId="json-formatter"
-            containerClassName="max-w-5xl"
-          />
         </div>
-
-        <ConfirmDialog
-          isOpen={showClearConfirm}
-          onClose={() => setShowClearConfirm(false)}
-          onConfirm={handleClear}
-          title="Clear input?"
-          message="This will remove the JSON in the input and output areas. This cannot be undone."
-          confirmLabel="Clear"
-        />
-      </main>
-
-      <Footer />
-    </div>
+    </ToolPageLayout>
   );
 }

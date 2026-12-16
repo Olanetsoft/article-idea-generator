@@ -2,9 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
-import { StatsPanel, type TextStats } from "@/components/tools";
+import { ToolPageLayout, StatsPanel, type TextStats } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
 import { SITE_URL, SITE_NAME, LOCALE_MAP } from "@/lib/constants";
@@ -249,7 +247,13 @@ export default function WordCounterPage(): JSX.Element {
   const ogLocale = LOCALE_MAP[currentLocale] || "en_US";
 
   return (
-    <div className="flex flex-col items-center m-0 min-h-screen">
+    <ToolPageLayout
+      toolId="word-counter"
+      breadcrumbLabel={t("tools.wordCounter.name")}
+      title={t("tools.wordCounter.title")}
+      subtitle={t("tools.wordCounter.subtitle")}
+      maxWidthClassName="max-w-screen-lg"
+    >
       <Head>
         <title>{`${t("tools.wordCounter.pageTitle")} | ${SITE_NAME}`}</title>
         <meta
@@ -504,53 +508,8 @@ export default function WordCounterPage(): JSX.Element {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center justify-center w-full flex-1 px-4 py-8 sm:py-12"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-screen-lg mb-6" aria-label="Breadcrumb">
-          <ol className="flex items-center text-sm text-zinc-500 dark:text-zinc-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li className="mx-2" aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li className="mx-2" aria-hidden="true">/</li>
-            <li className="text-zinc-900 dark:text-white font-medium">
-              {t("tools.wordCounter.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Page Header */}
-        <div className="w-full max-w-screen-lg text-center mb-8">
-          <h1
-            className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-zinc-900 dark:text-white mb-4"
-          >
-            {t("tools.wordCounter.title")}
-          </h1>
-          <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
-            {t("tools.wordCounter.subtitle")}
-          </p>
-        </div>
-
-        {/* Main Content */}
-        <div className="flex flex-col lg:flex-row lg:items-stretch gap-6 w-full max-w-screen-lg">
+      {/* Main Content */}
+      <div className="flex flex-col lg:flex-row lg:items-stretch gap-6 w-full">
           {/* Left: Textarea */}
           <div className="flex-1 flex flex-col">
             <textarea
@@ -781,13 +740,6 @@ export default function WordCounterPage(): JSX.Element {
           </div>
         </section>
 
-        {/* Related Tools */}
-        <RelatedTools
-          currentToolId="word-counter"
-          title="Related Writing Tools"
-          containerClassName="max-w-screen-lg"
-        />
-
         <ConfirmDialog
           isOpen={showClearConfirm}
           onClose={() => setShowClearConfirm(false)}
@@ -796,9 +748,6 @@ export default function WordCounterPage(): JSX.Element {
           message="This will remove all text you have entered. This cannot be undone."
           confirmLabel="Clear"
         />
-      </main>
-
-      <Footer />
-    </div>
+    </ToolPageLayout>
   );
 }

@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import { useTranslation } from "@/hooks/useTranslation";
 import { SITE_URL, SITE_NAME, LOCALE_MAP } from "@/lib/constants";
 import { trackToolUsage } from "@/lib/gtag";
@@ -286,7 +285,13 @@ export default function TitleCasePage(): JSX.Element {
   const ogLocale = LOCALE_MAP[currentLocale] || "en_US";
 
   return (
-    <div className="flex flex-col items-center m-0 min-h-screen">
+    <ToolPageLayout
+      toolId="title-case-converter"
+      breadcrumbLabel={t("tools.titleCase.name")}
+      title={t("tools.titleCase.title")}
+      subtitle={t("tools.titleCase.subtitle")}
+      maxWidthClassName="max-w-6xl"
+    >
       <Head>
         <title>{`${t("tools.titleCase.pageTitle")} | ${SITE_NAME}`}</title>
         <meta
@@ -545,51 +550,6 @@ export default function TitleCasePage(): JSX.Element {
           }}
         />
       </Head>
-
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 max-w-7xl mx-auto"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full mb-4 text-sm" aria-label="Breadcrumb">
-          <ol className="flex items-center space-x-2 text-gray-500 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.titleCase.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero Section */}
-        <section className="text-center mb-6 w-full">
-          <h1
-            className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 dark:text-white mb-3 font-display"
-          >
-            {t("tools.titleCase.title")}
-          </h1>
-          <p className="text-gray-600 dark:text-gray-300 text-base sm:text-lg max-w-2xl mx-auto">
-            {t("tools.titleCase.subtitle")}
-          </p>
-        </section>
 
         {/* Input Section */}
         <section className="w-full mb-6">
@@ -888,15 +848,6 @@ export default function TitleCasePage(): JSX.Element {
             {t("tools.tryGenerator")}
           </Link>
         </section>
-
-        {/* Related Tools */}
-        <RelatedTools
-          currentToolId="title-case-converter"
-          containerClassName="max-w-7xl"
-        />
-      </main>
-
-      <Footer />
-    </div>
+    </ToolPageLayout>
   );
 }

@@ -8,8 +8,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion } from "framer-motion";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -1033,7 +1032,47 @@ export default function CoverImageGeneratorPage(): JSX.Element {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-white to-gray-50 dark:from-dark-bg dark:to-darkOffset">
+    <ToolPageLayout
+      toolId="cover-image-generator"
+      breadcrumbLabel={t("tools.coverImage.name")}
+      title={t("tools.coverImage.title")}
+      subtitle={t("tools.coverImage.subtitle")}
+      maxWidthClassName="max-w-6xl"
+      badge={
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
+          <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("tools.coverImage.badge")}
+        </div>
+      }
+      heroExtra={
+        <>
+          <button
+            type="button"
+            onClick={() => setShowTemplates(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
+          >
+            <SparklesIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
+            {t("tools.coverImage.quickTemplates")}
+          </button>
+          <button
+            type="button"
+            onClick={handleRandomize}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
+          >
+            <RefreshIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
+            {t("tools.coverImage.randomize")}
+          </button>
+        </>
+      }
+      overlays={
+        <TemplatesModal
+          show={showTemplates}
+          onClose={() => setShowTemplates(false)}
+          onApply={applyTemplate}
+          t={t}
+        />
+      }
+    >
       <Head>
         {/* Dev icons (only this tool uses them) */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
@@ -1225,90 +1264,8 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 max-w-7xl mx-auto"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-6xl mb-4" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.coverImage.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-6 sm:mb-8 w-full max-w-3xl"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium mb-4">
-            <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("tools.coverImage.badge")}
-          </div>
-
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
-          >
-            {t("tools.coverImage.title")}
-          </h1>
-
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            {t("tools.coverImage.subtitle")}
-          </p>
-
-          {/* Quick Actions */}
-          <div className="flex flex-wrap justify-center gap-2 mt-4">
-            <button
-              onClick={() => setShowTemplates(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
-            >
-              <SparklesIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
-              {t("tools.coverImage.quickTemplates")}
-            </button>
-            <button
-              onClick={handleRandomize}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
-            >
-              <RefreshIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
-              {t("tools.coverImage.randomize")}
-            </button>
-          </div>
-        </motion.div>
-
-        {/* Templates Modal */}
-        <TemplatesModal
-          show={showTemplates}
-          onClose={() => setShowTemplates(false)}
-          onApply={applyTemplate}
-          t={t}
-        />
-
         {/* Main Content Grid */}
-        <div className="w-full max-w-6xl">
+        <div className="w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Panel - Settings with Tabs */}
             <motion.div
@@ -1491,13 +1448,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
               ))}
             </div>
           </motion.section>
-
-          {/* Related Tools */}
-          <RelatedTools currentToolId="cover-image-generator" />
         </div>
-      </main>
-
-      <Footer />
-    </div>
+    </ToolPageLayout>
   );
 }

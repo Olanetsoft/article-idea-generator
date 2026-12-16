@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -2230,7 +2229,42 @@ export default function PDFSigner() {
   const ogLocale = LOCALE_MAP[currentLocale || "en"] || "en_US";
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-white to-gray-50 dark:from-dark-bg dark:to-darkOffset">
+    <ToolPageLayout
+      toolId="pdf-signer"
+      breadcrumbLabel={t("tools.pdfSigner.name")}
+      title={t("tools.pdfSigner.h1Title")}
+      subtitle={t("tools.pdfSigner.subtitle")}
+      maxWidthClassName="max-w-6xl"
+      badge={
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
+          <PencilIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("tools.pdfSigner.badge")}
+        </div>
+      }
+      overlays={
+        <>
+          <ConfirmDialog
+            isOpen={showClearConfirm}
+            onClose={() => setShowClearConfirm(false)}
+            onConfirm={handleClear}
+            title="Clear everything?"
+            message="This will remove the loaded PDF, all placed elements, and the undo history. This cannot be undone."
+            confirmLabel="Clear all"
+          />
+          {showSignaturePad && (
+            <SignaturePadModal
+              onSave={(signature) => {
+                setCurrentSignature(signature);
+                setShowSignaturePad(false);
+                setSelectedTool("signature");
+                toast.success("Signature created!");
+              }}
+              onClose={() => setShowSignaturePad(false)}
+            />
+          )}
+        </>
+      }
+    >
       <Head>
         {/* Signature fonts (only this tool uses them) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2448,62 +2482,8 @@ export default function PDFSigner() {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 max-w-7xl mx-auto"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-6xl mb-4" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.pdfSigner.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-6 sm:mb-8 w-full max-w-3xl"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium mb-4">
-            <PencilIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("tools.pdfSigner.badge")}
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display">
-            {t("tools.pdfSigner.h1Title")}
-          </h1>
-
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            {t("tools.pdfSigner.subtitle")}
-          </p>
-        </motion.div>
-
         {/* Main Content */}
-        <div className="w-full max-w-6xl">
+        <div className="w-full">
           {/* Privacy Badge - Always visible */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -3115,36 +3095,7 @@ export default function PDFSigner() {
               ))}
             </div>
           </motion.section>
-
-          {/* Related Tools */}
-          <RelatedTools currentToolId="pdf-signer" />
         </div>
-      </main>
-
-      <Footer />
-
-      {/* Clear All confirmation */}
-      <ConfirmDialog
-        isOpen={showClearConfirm}
-        onClose={() => setShowClearConfirm(false)}
-        onConfirm={handleClear}
-        title="Clear everything?"
-        message="This will remove the loaded PDF, all placed elements, and the undo history. This cannot be undone."
-        confirmLabel="Clear all"
-      />
-
-      {/* Signature Pad Modal */}
-      {showSignaturePad && (
-        <SignaturePadModal
-          onSave={(signature) => {
-            setCurrentSignature(signature);
-            setShowSignaturePad(false);
-            setSelectedTool("signature");
-            toast.success("Signature created!");
-          }}
-          onClose={() => setShowSignaturePad(false)}
-        />
-      )}
-    </div>
+    </ToolPageLayout>
   );
 }
