@@ -8,7 +8,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { ThemeProvider } from "next-themes";
 import { MotionConfig } from "framer-motion";
 import { Toaster } from "react-hot-toast";
-import { Inter, Space_Grotesk } from "@next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { AuthProvider } from "@/contexts";
 import { GA_MEASUREMENT_ID, pageview } from "@/lib/gtag";
