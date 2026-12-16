@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useRouter } from "next/router";
 import { toast } from "react-hot-toast";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trackToolUsage } from "@/lib/gtag";
@@ -101,6 +102,7 @@ interface UseCoverImageReturn {
 
 export function useCoverImage(): UseCoverImageReturn {
   const { t } = useTranslation();
+  const router = useRouter();
 
   // State
   const [settings, setSettings] = useState<CoverSettings>(DEFAULT_SETTINGS);
@@ -114,8 +116,9 @@ export function useCoverImage(): UseCoverImageReturn {
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
   const hasTrackedUsage = useRef(false);
+  const appliedQueryRef = useRef<string | null>(null);
 
-  // Load settings from localStorage on mount
+  // Load settings from localStorage on mount, then honor ?title= / ?subtitle= handoff params
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -128,6 +131,27 @@ export function useCoverImage(): UseCoverImageReturn {
       console.error("Failed to load settings:", e);
     }
   }, []);
+
+  // Pre-fill title/subtitle when arriving from another tool (e.g. Article Idea Generator)
+  useEffect(() => {
+    if (!router.isReady) return;
+    const rawTitle = router.query.title;
+    const rawSubtitle = router.query.subtitle;
+    const queryTitle =
+      typeof rawTitle === "string" ? rawTitle.trim().slice(0, 200) : "";
+    const querySubtitle =
+      typeof rawSubtitle === "string" ? rawSubtitle.trim().slice(0, 240) : "";
+    const queryKey = `${queryTitle}|${querySubtitle}`;
+
+    if ((queryTitle || querySubtitle) && appliedQueryRef.current !== queryKey) {
+      appliedQueryRef.current = queryKey;
+      setSettings((prev) => ({
+        ...prev,
+        ...(queryTitle ? { title: queryTitle } : {}),
+        ...(querySubtitle ? { subtitle: querySubtitle } : {}),
+      }));
+    }
+  }, [router.isReady, router.query.title, router.query.subtitle]);
 
   // Computed values
   const currentSize = useMemo(() => getCurrentSize(settings), [settings]);

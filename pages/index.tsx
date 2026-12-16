@@ -8,6 +8,10 @@ import {
   DocumentSearchIcon,
   ShareIcon,
   MicrophoneIcon,
+  ClipboardCopyIcon,
+  PhotographIcon,
+  MenuAlt2Icon,
+  DocumentTextIcon,
 } from "@heroicons/react/outline";
 import { ArrowSmRightIcon } from "@heroicons/react/solid";
 import { AnimatePresence, motion } from "framer-motion";
@@ -832,7 +836,7 @@ Format: Just the abstract text, nothing else.`;
                       </div>
                     </motion.div>
                   )}
-                  <p className="text-xs text-center font-bold text-gray-400">
+                  <p className="text-xs text-center font-semibold text-gray-600 dark:text-gray-400">
                     {t("home.copyHint")}
                   </p>
                   {(() => {
@@ -857,11 +861,11 @@ Format: Just the abstract text, nothing else.`;
 
                       return (
                         <div className="flex flex-col gap-2" key={index}>
-                          <div className="w-full bg-zinc-100 dark:bg-darkOffset dark:text-gray-100 rounded-md p-3 hover:bg-gray-100 dark:hover:bg-zinc-800 transition border-zinc-200 border dark:border-dark-border">
-                            <div className="flex justify-between items-start gap-3">
+                          <div className="w-full bg-zinc-100 dark:bg-darkOffset dark:text-gray-100 rounded-lg p-3.5 hover:border-violet-400 dark:hover:border-violet-500 transition-colors border-zinc-200 border dark:border-dark-border">
+                            <div className="flex flex-col gap-3">
                               <button
                                 type="button"
-                                className="flex-grow cursor-copy text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                className="w-full cursor-copy text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                                 onClick={async () => {
                                   const ok = await copyToClipboard(
                                     cleanTitle,
@@ -871,15 +875,15 @@ Format: Just the abstract text, nothing else.`;
                                 }}
                                 aria-label={`Copy title: ${cleanTitle}`}
                               >
-                                <span className="block text-zinc-800 dark:text-zinc-300 font-bold break-words mb-2">
+                                <span className="block text-zinc-900 dark:text-zinc-100 font-bold break-words mb-1.5">
                                   {cleanTitle}
                                 </span>
                                 <span className="flex items-center gap-2 text-xs">
                                   <span
                                     className={`${
                                       isOptimalLength
-                                        ? "text-green-600 dark:text-green-400"
-                                        : "text-gray-500 dark:text-gray-400"
+                                        ? "text-green-700 dark:text-green-400 font-medium"
+                                        : "text-gray-600 dark:text-gray-400"
                                     }`}
                                   >
                                     {charCount} {t("home.characters")}{" "}
@@ -888,9 +892,72 @@ Format: Just the abstract text, nothing else.`;
                                   </span>
                                 </span>
                               </button>
-                              <div className="flex gap-1 flex-shrink-0">
+
+                              {/* Clear Creator Action Bar */}
+                              <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-zinc-200/80 dark:border-dark-border">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const ok = await copyToClipboard(
+                                      cleanTitle,
+                                      t("success.copied"),
+                                    );
+                                    if (ok) trackCopyTitle(cleanTitle);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                >
+                                  <ClipboardCopyIcon
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Copy</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    generateAbstractForArticles(cleanTitle);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 hover:bg-violet-100 dark:hover:bg-violet-900/50 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                                  aria-label={`Generate abstract for ${cleanTitle}`}
+                                  disabled={loading || abstractLoading}
+                                >
+                                  <DocumentSearchIcon
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Write Abstract</span>
+                                </button>
+
+                                <Link
+                                  href={`/tools/cover-image-generator?title=${encodeURIComponent(
+                                    cleanTitle.slice(0, 200),
+                                  )}`}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                >
+                                  <PhotographIcon
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Create Cover</span>
+                                </Link>
+
+                                <Link
+                                  href={`/tools/title-case?text=${encodeURIComponent(
+                                    cleanTitle.slice(0, 300),
+                                  )}`}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                >
+                                  <MenuAlt2Icon
+                                    className="w-3.5 h-3.5"
+                                    aria-hidden="true"
+                                  />
+                                  <span>Format Case</span>
+                                </Link>
+
                                 <div
-                                  className="relative"
+                                  className="relative ml-auto"
                                   ref={
                                     showShareMenu === index
                                       ? shareMenuRef
@@ -898,84 +965,74 @@ Format: Just the abstract text, nothing else.`;
                                   }
                                 >
                                   <button
+                                    type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setShowShareMenu(
                                         showShareMenu === index ? null : index,
                                       );
                                     }}
-                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 rounded-md transition"
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[36px] text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:bg-zinc-50 dark:hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded-md transition-colors"
                                     aria-label="Share title"
                                     aria-expanded={showShareMenu === index}
                                   >
                                     <ShareIcon
-                                      className="h-5 w-5 text-accent-500 dark:text-gray-100"
+                                      className="h-3.5 w-3.5"
                                       aria-hidden="true"
                                     />
+                                    <span>Share</span>
                                   </button>
                                   {showShareMenu === index && (
                                     <div
-                                      className={`absolute right-0 bg-white dark:bg-dark-card rounded-md shadow-lg border border-zinc-200 dark:border-dark-border z-20 min-w-[120px] sm:min-w-[140px] ${
+                                      className={`absolute right-0 bg-white dark:bg-dark-card rounded-md shadow-lg border border-zinc-200 dark:border-dark-border z-20 min-w-[130px] sm:min-w-[140px] ${
                                         isLastCard
                                           ? "bottom-full mb-1"
                                           : "mt-1"
                                       }`}
                                     >
-                                    <button
-                                      onClick={() => {
-                                        shareOnTwitter(cleanTitle);
-                                        setShowShareMenu(null);
-                                      }}
-                                      className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2"
-                                    >
-                                      <svg
-                                        className="w-4 h-4"
-                                        fill="currentColor"
-                                        viewBox="0 0 24 24"
-                                        aria-hidden="true"
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          shareOnTwitter(cleanTitle);
+                                          setShowShareMenu(null);
+                                        }}
+                                        className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-t-md"
                                       >
-                                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                                      </svg>
-                                      Twitter
-                                    </button>
-                                    <button
-                                      onClick={() => {
-                                        shareOnLinkedIn(cleanTitle);
-                                        setShowShareMenu(null);
-                                      }}
-                                      className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-b-md"
-                                    >
-                                      <svg
-                                        className="w-4 h-4"
-                                        fill="currentColor"
-                                        viewBox="0 0 24 24"
-                                        aria-hidden="true"
+                                        <svg
+                                          className="w-4 h-4"
+                                          fill="currentColor"
+                                          viewBox="0 0 24 24"
+                                          aria-hidden="true"
+                                        >
+                                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                                        </svg>
+                                        Twitter
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          shareOnLinkedIn(cleanTitle);
+                                          setShowShareMenu(null);
+                                        }}
+                                        className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 flex items-center gap-2 rounded-b-md"
                                       >
-                                        <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                                      </svg>
-                                      LinkedIn
-                                    </button>
-                                  </div>
-                                )}
+                                        <svg
+                                          className="w-4 h-4"
+                                          fill="currentColor"
+                                          viewBox="0 0 24 24"
+                                          aria-hidden="true"
+                                        >
+                                          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                                        </svg>
+                                        LinkedIn
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  generateAbstractForArticles(cleanTitle);
-                                }}
-                                className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed"
-                                aria-label="Generate abstract for this title"
-                                disabled={loading || abstractLoading}
-                              >
-                                <DocumentSearchIcon
-                                  className="h-5 w-5 text-accent-500 dark:text-gray-100"
-                                  aria-hidden="true"
-                                />
-                              </button>
                             </div>
                           </div>
                         </div>
-                      </div>
                       );
                     });
                   })()}
@@ -1012,6 +1069,91 @@ Format: Just the abstract text, nothing else.`;
             </motion.div>
           </AnimatePresence>
         </ResizablePanel>
+
+        {/* Compact Creator Workflow Strip — visible right when results are ready */}
+        {generatedTitles && !loading && (
+          <section
+            aria-label="Next steps for your article"
+            className="w-full max-w-screen-md mt-8 px-4"
+          >
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 rounded-xl border border-violet-200/70 dark:border-violet-800/70">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                <div>
+                  <h2 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-zinc-100">
+                    Continue your publishing workflow
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
+                    Turn your favorite title into a cover image, check word count, or shorten your article link.
+                  </p>
+                </div>
+                <Link
+                  href="/tools"
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-400 hover:underline whitespace-nowrap"
+                >
+                  All 8 tools
+                  <ArrowSmRightIcon className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <Link
+                  href={`/tools/cover-image-generator${
+                    selectedTitle
+                      ? `?title=${encodeURIComponent(selectedTitle.slice(0, 200))}`
+                      : ""
+                  }`}
+                  className="flex items-center gap-2.5 p-3 rounded-lg bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-500 transition-colors"
+                >
+                  <PhotographIcon
+                    className="w-5 h-5 text-violet-600 dark:text-violet-400 flex-shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-gray-900 dark:text-zinc-100 truncate">
+                      Cover Image
+                    </div>
+                    <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
+                      Design blog cover PNG
+                    </div>
+                  </div>
+                </Link>
+                <Link
+                  href="/tools/word-counter"
+                  className="flex items-center gap-2.5 p-3 rounded-lg bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-500 transition-colors"
+                >
+                  <DocumentTextIcon
+                    className="w-5 h-5 text-violet-600 dark:text-violet-400 flex-shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-gray-900 dark:text-zinc-100 truncate">
+                      Word Counter
+                    </div>
+                    <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
+                      Reading time &amp; keywords
+                    </div>
+                  </div>
+                </Link>
+                <Link
+                  href="/tools/url-shortener"
+                  className="flex items-center gap-2.5 p-3 rounded-lg bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border hover:border-violet-500 transition-colors"
+                >
+                  <ShareIcon
+                    className="w-5 h-5 text-violet-600 dark:text-violet-400 flex-shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-gray-900 dark:text-zinc-100 truncate">
+                      URL Shortener
+                    </div>
+                    <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
+                      Short links &amp; click stats
+                    </div>
+                  </div>
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* SEO Content Sections - Only show when no results and not loading */}
         {!generatedTitles && !loading && (
