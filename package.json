@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@heroicons/react": "^1.0.6",
@@ -44,6 +46,7 @@
     "typescript": "^5.9.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/cookie": "^0.6.0",
     "autoprefixer": "^10.4.13",
     "postcss": "^8.4.21",
