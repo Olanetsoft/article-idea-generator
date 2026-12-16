@@ -253,6 +253,7 @@ async function rebuildPdfWithPdfJs(
 
   const loadingTask = pdfjsLib.getDocument({
     data: new Uint8Array(sourceBytes.slice(0)),
+    isEvalSupported: false,
   });
   const srcPdf = await loadingTask.promise;
 
