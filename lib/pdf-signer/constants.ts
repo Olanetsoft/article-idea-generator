@@ -117,7 +117,12 @@ export const STROKE_TOOLS: ToolType[] = [
 ];
 
 /** Tools that support font size customization */
-export const FONT_SIZE_TOOLS: ToolType[] = ["text", "fullname"];
+export const FONT_SIZE_TOOLS: ToolType[] = [
+  "text",
+  "fullname",
+  "initials",
+  "date",
+];
 
 // ============================================================================
 // File Constraints

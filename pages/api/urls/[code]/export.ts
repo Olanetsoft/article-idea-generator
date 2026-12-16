@@ -7,7 +7,6 @@ import {
   RateLimits,
 } from "@/lib/rate-limit";
 
-// Type for click events
 interface ClickEvent {
   id: string;
   short_url_id: string;
@@ -31,13 +30,37 @@ interface ClickEvent {
   utm_campaign: string | null;
 }
 
-// Type for short URL data
 interface ShortUrlData {
   id: string;
   user_id: string | null;
   code: string;
   original_url: string;
   title: string | null;
+}
+
+function singleQueryParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (value === undefined) return undefined;
+  return Array.isArray(value) ? value[0] : value;
+}
+
+/**
+ * CSV formula-injection and RFC 4180 quote escaping.
+ * Always normalizes newlines, neutralizes formula triggers (including leading
+ * whitespace/tab/CR), and escapes double quotes so attackers cannot break out
+ * of a quoted CSV cell.
+ */
+export function escapeCsvValue(value: string): string {
+  if (!value) return "";
+  // Flatten embedded CR/LF so a single value cannot inject new rows
+  let safe = value.replace(/\r\n|\r|\n/g, " ");
+  // Neutralize spreadsheet formula triggers (even after leading whitespace/tabs)
+  if (/^[\s\t]*[=+\-@]/.test(safe) || /^\t/.test(safe)) {
+    safe = `'${safe}`;
+  }
+  // Always escape double quotes AFTER formula prefixing
+  return safe.replace(/"/g, '""');
 }
 
 export default async function handler(
@@ -55,7 +78,6 @@ export default async function handler(
   );
   const rateLimit = checkRateLimit(ip, RateLimits.export);
 
-  // Set rate limit headers
   const rateLimitHeaders = getRateLimitHeaders(rateLimit);
   Object.entries(rateLimitHeaders).forEach(([key, value]) => {
     res.setHeader(key, value);
@@ -69,18 +91,13 @@ export default async function handler(
   }
 
   const supabase = createApiClient(req, res);
-  const { code } = req.query;
+  const code = singleQueryParam(req.query.code);
 
-  // Validate and normalize query params to prevent injection via arrays/objects
   const ALLOWED_FORMATS = ["csv", "json"] as const;
-  const ALLOWED_PERIODS = ["7d", "30d", "90d", "all"] as const;
+  const ALLOWED_PERIODS = ["7d", "30d", "90d", "all", "custom"] as const;
 
-  const rawFormat = Array.isArray(req.query.format)
-    ? req.query.format[0]
-    : req.query.format;
-  const rawPeriod = Array.isArray(req.query.period)
-    ? req.query.period[0]
-    : req.query.period;
+  const rawFormat = singleQueryParam(req.query.format);
+  const rawPeriod = singleQueryParam(req.query.period);
 
   const format: (typeof ALLOWED_FORMATS)[number] = ALLOWED_FORMATS.includes(
     rawFormat as (typeof ALLOWED_FORMATS)[number],
@@ -94,36 +111,38 @@ export default async function handler(
     ? (rawPeriod as (typeof ALLOWED_PERIODS)[number])
     : "30d";
 
-  if (!code || typeof code !== "string") {
+  if (!code) {
     return res.status(400).json({ error: "URL code is required" });
   }
 
-  // Sanitize code for use in filenames (alphanumeric + hyphen only)
-  const safeCode = code.replace(/[^a-zA-Z0-9-]/g, "");
+  // Authenticate FIRST to prevent short-code enumeration
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  // Get the short URL
+  if (!user) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  // Sanitize code for use in filenames (preserve nanoid's _ and -)
+  const safeCode = code.replace(/[^a-zA-Z0-9_-]/g, "") || "link";
+
+  // Get the short URL and verify ownership
   const { data: shortUrl, error: urlError } = await supabase
     .from("short_urls")
     .select("id, user_id, code, original_url, title")
     .eq("code", code)
+    .eq("user_id", user.id)
     .single<ShortUrlData>();
 
   if (urlError || !shortUrl) {
     return res.status(404).json({ error: "Short URL not found" });
   }
 
-  // Check if user owns this URL
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user || shortUrl.user_id !== user.id) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-
   // Calculate date range
   const now = new Date();
   let startDate: Date;
+  let endDate: Date | null = null;
 
   switch (period) {
     case "7d":
@@ -135,18 +154,53 @@ export default async function handler(
     case "90d":
       startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
       break;
+    case "custom": {
+      const customStart = singleQueryParam(req.query.startDate);
+      const customEnd = singleQueryParam(req.query.endDate);
+      if (customStart && customEnd) {
+        const parsedStart = new Date(customStart);
+        const parsedEnd = new Date(customEnd);
+        if (
+          Number.isNaN(parsedStart.getTime()) ||
+          Number.isNaN(parsedEnd.getTime())
+        ) {
+          return res.status(400).json({ error: "Invalid custom date range" });
+        }
+        if (/^\d{4}-\d{2}-\d{2}$/.test(customEnd)) {
+          parsedEnd.setUTCHours(23, 59, 59, 999);
+        }
+        if (parsedEnd.getTime() < parsedStart.getTime()) {
+          return res
+            .status(400)
+            .json({ error: "End date must be on or after start date" });
+        }
+        startDate = parsedStart;
+        endDate = parsedEnd;
+      } else {
+        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      }
+      break;
+    }
     case "all":
       startDate = new Date(0);
       break;
   }
 
-  // Get click events
-  const { data: clicks, error: clicksError } = await supabase
+  // Get click events with explicit upper bound to prevent memory exhaustion
+  const MAX_EXPORT_ROWS = 10000;
+  let query = supabase
     .from("click_events")
     .select("*")
     .eq("short_url_id", shortUrl.id)
-    .gte("timestamp", startDate.toISOString())
+    .gte("timestamp", startDate.toISOString());
+
+  if (endDate) {
+    query = query.lte("timestamp", endDate.toISOString());
+  }
+
+  const { data: clicks, error: clicksError } = await query
     .order("timestamp", { ascending: false })
+    .limit(MAX_EXPORT_ROWS)
     .returns<ClickEvent[]>();
 
   if (clicksError) {
@@ -156,7 +210,6 @@ export default async function handler(
 
   const clickEvents = clicks || [];
 
-  // Format data for export
   const exportData = clickEvents.map((click) => ({
     timestamp: click.timestamp,
     country_code: click.country || "",
@@ -176,7 +229,6 @@ export default async function handler(
     utm_campaign: click.utm_campaign || "",
   }));
 
-  // Return based on format
   if (format === "json") {
     res.setHeader("Content-Type", "application/json");
     res.setHeader(
@@ -196,18 +248,6 @@ export default async function handler(
     });
   }
 
-  // CSV injection protection - escape formula characters
-  const escapeCsvValue = (value: string): string => {
-    if (!value) return "";
-    // Escape values starting with =, +, -, @ to prevent formula injection
-    if (/^[=+\-@]/.test(value)) {
-      return `'${value}`;
-    }
-    // Escape quotes
-    return value.replace(/"/g, '""');
-  };
-
-  // Default to CSV
   const headers = [
     "Timestamp",
     "Country Code",
@@ -251,7 +291,7 @@ export default async function handler(
     ),
   ];
 
-  res.setHeader("Content-Type", "text/csv");
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader(
     "Content-Disposition",
     `attachment; filename="analytics-${safeCode}-${period}.csv"`,

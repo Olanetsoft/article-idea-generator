@@ -7,10 +7,10 @@ export default function Footer() {
   const { t } = useTranslation();
 
   const openCookieSettings = () => {
-    // Clear consent to re-show the banner
+    // Open the CookieConsent preferences dialog directly without reloading
+    // the page (preserves any unsaved work in tools)
     if (typeof window !== "undefined") {
-      localStorage.removeItem("cookie-consent");
-      window.location.reload();
+      window.dispatchEvent(new CustomEvent("open-cookie-settings"));
     }
   };
 

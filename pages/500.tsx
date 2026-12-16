@@ -1,14 +1,8 @@
 import { useState } from "react";
 import Link from "next/link";
-import { Space_Grotesk } from "@next/font/google";
 import { Header, Footer, ErrorPageLayout } from "@/components";
 import { useTranslation } from "@/hooks/useTranslation";
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 export default function Custom500() {
   const { t } = useTranslation();
@@ -51,12 +45,12 @@ export default function Custom500() {
 
           {/* Error Message */}
           <h1
-            className={`${spaceGrotesk.className} text-6xl sm:text-8xl font-bold text-violet-500 mb-4`}
+            className="font-display text-6xl sm:text-8xl font-bold text-violet-500 mb-4"
           >
             500
           </h1>
           <h2
-            className={`${spaceGrotesk.className} text-2xl sm:text-3xl font-bold text-gray-900 dark:text-zinc-300 mb-4`}
+            className="font-display text-2xl sm:text-3xl font-bold text-gray-900 dark:text-zinc-300 mb-4"
           >
             {t("serverError.title")}
           </h2>

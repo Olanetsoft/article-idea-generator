@@ -7,9 +7,7 @@ import { useRef, useState, useCallback } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Space_Grotesk } from "@next/font/google";
 import { motion } from "framer-motion";
-import { Toaster } from "react-hot-toast";
 import { Header, Footer } from "@/components";
 import { RelatedTools } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
@@ -73,17 +71,11 @@ import type {
   BackgroundSettings,
   ShapeElement,
 } from "@/lib/cover-image/editor-types";
-import { DEFAULT_IMAGE_FILTERS } from "@/lib/cover-image/editor-types";
 
 // ============================================================================
 // Constants
 // ============================================================================
 
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
 
 // Tab configuration
 const TABS: { id: TabId; labelKey: string; icon: JSX.Element }[] = [
@@ -641,15 +633,21 @@ function ExportTab({ hook, t }: TabContentProps): JSX.Element {
               htmlFor="ci-custom-width"
               className="text-xs text-gray-500 dark:text-gray-400 mb-1 block"
             >
-              Width (px)
+              Width (100–4000px)
             </label>
             <FormInput
               id="ci-custom-width"
               type="number"
               value={settings.customWidth}
-              onChange={(val) =>
-                updateSetting("customWidth", parseInt(val) || 1600)
-              }
+              onChange={(val) => {
+                const parsed = parseInt(val, 10);
+                updateSetting(
+                  "customWidth",
+                  Number.isFinite(parsed)
+                    ? Math.min(4000, Math.max(1, parsed))
+                    : 1600,
+                );
+              }}
               min={100}
               max={4000}
               className="text-sm"
@@ -660,15 +658,21 @@ function ExportTab({ hook, t }: TabContentProps): JSX.Element {
               htmlFor="ci-custom-height"
               className="text-xs text-gray-500 dark:text-gray-400 mb-1 block"
             >
-              Height (px)
+              Height (100–4000px)
             </label>
             <FormInput
               id="ci-custom-height"
               type="number"
               value={settings.customHeight}
-              onChange={(val) =>
-                updateSetting("customHeight", parseInt(val) || 900)
-              }
+              onChange={(val) => {
+                const parsed = parseInt(val, 10);
+                updateSetting(
+                  "customHeight",
+                  Number.isFinite(parsed)
+                    ? Math.min(4000, Math.max(1, parsed))
+                    : 900,
+                );
+              }}
               min={100}
               max={4000}
               className="text-sm"
@@ -796,16 +800,16 @@ function Preview({ hook, t, backgroundSettings }: PreviewProps): JSX.Element {
         borderRadius: settings.borderRadius,
       };
 
-  // Build CSS filter string for background image
+  // Build CSS filter string for background image (matches canvas export)
   const getImageFilterStyle = () => {
     if (!backgroundSettings?.imageFilters) return {};
     const { brightness, contrast, saturation, blur, grayscale } =
       backgroundSettings.imageFilters;
     const filters = [];
-    if (brightness !== 100) filters.push(`brightness(${brightness / 100})`);
-    if (contrast !== 100) filters.push(`contrast(${contrast / 100})`);
-    if (saturation !== 100) filters.push(`saturate(${saturation / 100})`);
-    if (blur > 0) filters.push(`blur(${blur / 10}px)`);
+    if (brightness !== 100) filters.push(`brightness(${brightness}%)`);
+    if (contrast !== 100) filters.push(`contrast(${contrast}%)`);
+    if (saturation !== 100) filters.push(`saturate(${saturation}%)`);
+    if (blur > 0) filters.push(`blur(${blur}px)`);
     if (grayscale > 0) filters.push(`grayscale(${grayscale}%)`);
     return filters.length > 0 ? { filter: filters.join(" ") } : {};
   };
@@ -1066,21 +1070,9 @@ export default function CoverImageGeneratorPage(): JSX.Element {
     setShowTemplates,
     applyTemplate,
     handleRandomize,
-    settings,
+    backgroundSettings,
+    setBackgroundSettings,
   } = hook;
-
-  // Advanced editor state
-  const [backgroundSettings, setBackgroundSettings] =
-    useState<BackgroundSettings>({
-      type: "gradient",
-      image: null,
-      imageFilters: DEFAULT_IMAGE_FILTERS,
-      overlay: {
-        enabled: false,
-        color: "#000000",
-        opacity: 0.3,
-      },
-    });
 
   // Element handlers (no-op placeholders until the canvas editor ships;
   // the element toolbar is rendered disabled)
@@ -1161,6 +1153,9 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content={SITE_NAME} />
         <meta property="og:locale" content={ogLocale} />
+        <meta property="og:image" content={`${SITE_URL}/og-image.png`} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
 
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={t("tools.coverImage.pageTitle")} />
@@ -1168,6 +1163,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
           name="twitter:description"
           content={t("tools.coverImage.pageDescription")}
         />
+        <meta name="twitter:image" content={`${SITE_URL}/og-image.png`} />
 
         {locales?.map((locale) => (
           <link
@@ -1329,7 +1325,6 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Toaster position="top-center" toastOptions={{ duration: 3000 }} />
       <Header />
 
       <main
@@ -1376,7 +1371,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
           </div>
 
           <h1
-            className={`text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 ${spaceGrotesk.className}`}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
           >
             {t("tools.coverImage.title")}
           </h1>
@@ -1462,7 +1457,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
             className="mt-12"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-4 font-display"
             >
               {t("tools.coverImage.featuresTitle")}
             </h2>
@@ -1490,7 +1485,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
             className="mt-12 sm:mt-16"
           >
             <h2
-              className={`text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6 text-center font-display"
             >
               Frequently Asked Questions
             </h2>
@@ -1514,7 +1509,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
                 },
                 {
                   q: "What is the Editor tab?",
-                  a: "The Editor tab provides an advanced canvas editor where you can add text layers, shapes (rectangles, circles, triangles), badges, emojis, and images. All elements can be moved, resized, and rotated.",
+                  a: "The Editor tab lets you upload a custom background image and fine-tune it with filters like blur, brightness, contrast, saturation, and a color overlay. Additional element tools (text layers, shapes, badges, and emojis) are planned for a future update.",
                 },
                 {
                   q: "Are my images saved?",

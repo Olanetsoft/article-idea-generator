@@ -4,8 +4,12 @@
 User-agent: *
 Allow: /
 
-# Disallow admin/api paths (if any)
+# Disallow API, auth, dashboard, shared analytics, and short-link redirects
 Disallow: /api/
+Disallow: /dashboard/
+Disallow: /auth/
+Disallow: /r/
+Disallow: /analytics/shared/
 
 # Sitemap location
 Sitemap: https://www.articleideagenerator.com/sitemap.xml
@@ -14,6 +18,3 @@ Sitemap: https://www.articleideagenerator.com/sitemap.xml
 # See: https://llmstxt.org/
 # /llms.txt - Summary for AI assistants
 # /llms-full.txt - Detailed documentation
-
-# Crawl-delay (optional, helps prevent overload)
-Crawl-delay: 1

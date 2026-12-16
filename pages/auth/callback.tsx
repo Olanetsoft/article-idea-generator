@@ -2,6 +2,17 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { sanitizeRedirectPath } from "@/lib/redirect-utils";
+
+function consumeAuthRedirect(): string {
+  try {
+    const stored = localStorage.getItem("auth_redirect");
+    localStorage.removeItem("auth_redirect");
+    return sanitizeRedirectPath(stored, "/tools");
+  } catch {
+    return "/tools";
+  }
+}
 
 export default function AuthCallbackPage() {
   const router = useRouter();
@@ -82,10 +93,7 @@ export default function AuthCallbackPage() {
           const { data: sessionData } = await supabase.auth.getSession();
           if (sessionData?.session) {
             setStatus("Authentication successful! Redirecting…");
-            const redirectTo =
-              localStorage.getItem("auth_redirect") || "/tools";
-            localStorage.removeItem("auth_redirect");
-            router.replace(redirectTo);
+            router.replace(consumeAuthRedirect());
             return;
           }
 
@@ -113,12 +121,8 @@ export default function AuthCallbackPage() {
         // Small delay to ensure session is persisted
         await new Promise((resolve) => setTimeout(resolve, 100));
 
-        // Redirect to the tools page or wherever they came from
-        const redirectTo = localStorage.getItem("auth_redirect") || "/tools";
-        localStorage.removeItem("auth_redirect");
-
         // Use replace to prevent back button issues
-        router.replace(redirectTo);
+        router.replace(consumeAuthRedirect());
       } catch (err) {
         console.error("[Auth Callback] Unexpected error:", err);
         setError(

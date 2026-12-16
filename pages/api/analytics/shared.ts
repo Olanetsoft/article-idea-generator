@@ -1,5 +1,15 @@
 import { NextApiRequest, NextApiResponse } from "next";
-import { createServerClient } from "@supabase/ssr";
+import {
+  createApiClient,
+  createServiceRoleClient,
+  isServiceRoleConfigured,
+} from "@/lib/supabase/server";
+import { getClientIP } from "@/lib/url-utils";
+import {
+  checkRateLimit,
+  getRateLimitHeaders,
+  RateLimits,
+} from "@/lib/rate-limit";
 
 interface ClickEvent {
   timestamp: string;
@@ -18,19 +28,36 @@ interface ClickEvent {
   ip_hash: string | null;
 }
 
-// Helper function to group and count
+interface ShareTokenRow {
+  token: string;
+  expires_at: string | null;
+  is_active: boolean;
+  short_url_id: string;
+}
+
+interface ShortUrlSummaryRow {
+  id: string;
+  code: string;
+  original_url: string;
+  title: string | null;
+  created_at: string;
+  total_clicks: number;
+  unique_clicks: number;
+}
+
+// Prototype-safe grouping helper
 function groupAndCount<T>(
   items: T[],
   keyFn: (item: T) => string | null | undefined,
 ): Array<{ name: string; count: number }> {
-  const counts: Record<string, number> = {};
+  const counts = new Map<string, number>();
 
   items.forEach((item) => {
     const key = keyFn(item) || "Unknown";
-    counts[key] = (counts[key] || 0) + 1;
+    counts.set(key, (counts.get(key) || 0) + 1);
   });
 
-  return Object.entries(counts)
+  return Array.from(counts.entries())
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
 }
@@ -43,62 +70,49 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  // Rate limiting - 30 requests per minute per IP
+  const ip = getClientIP(
+    req.headers as Record<string, string | string[] | undefined>,
+    req.socket.remoteAddress,
+  );
+  const rateLimit = checkRateLimit(ip, RateLimits.analytics);
+  const rateLimitHeaders = getRateLimitHeaders(rateLimit);
+  Object.entries(rateLimitHeaders).forEach(([key, value]) => {
+    res.setHeader(key, value);
+  });
+
+  if (!rateLimit.success) {
+    return res.status(429).json({
+      error: "Too many requests. Please try again later.",
+      retryAfter: Math.ceil((rateLimit.resetTime - Date.now()) / 1000),
+    });
+  }
+
   const { token, period = "30d" } = req.query;
 
-  if (typeof token !== "string") {
+  if (typeof token !== "string" || !token.trim()) {
     return res.status(400).json({ error: "Invalid token" });
   }
 
-  // Create a Supabase client (public access - no auth required)
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          const cookies: { name: string; value: string }[] = [];
-          const cookieHeader = req.headers.cookie || "";
-          cookieHeader.split(";").forEach((cookie) => {
-            const [name, ...rest] = cookie.trim().split("=");
-            if (name) {
-              cookies.push({ name, value: rest.join("=") });
-            }
-          });
-          return cookies;
-        },
-        setAll(cookiesToSet) {
-          // Build array of cookie header strings to set all at once (avoid overwriting)
-          const cookieHeaders = cookiesToSet.map(({ name, value, options }) => {
-            return `${name}=${value}; Path=${options?.path || "/"}; ${options?.httpOnly ? "HttpOnly;" : ""} ${options?.secure ? "Secure;" : ""} SameSite=${options?.sameSite || "Lax"}`;
-          });
-          if (cookieHeaders.length > 0) {
-            res.setHeader("Set-Cookie", cookieHeaders);
-          }
-        },
-      },
-    },
-  );
+  // Use service role client server-side because RLS restricts analytics_share_tokens
+  // and click_events SELECT to the URL owner. Access is strictly scoped to the single
+  // validated active, unexpired share token.
+  const supabase = isServiceRoleConfigured()
+    ? createServiceRoleClient()
+    : createApiClient(req, res);
 
   // Verify the share token
   const { data: shareToken, error: tokenError } = await supabase
     .from("analytics_share_tokens")
-    .select(
-      `
-      token,
-      expires_at,
-      is_active,
-      short_url_id
-    `,
-    )
-    .eq("token", token)
+    .select("token, expires_at, is_active, short_url_id")
+    .eq("token", token.trim())
     .eq("is_active", true)
-    .single();
+    .single<ShareTokenRow>();
 
   if (tokenError || !shareToken) {
     return res.status(404).json({ error: "Invalid or expired share token" });
   }
 
-  // Check expiration
   if (shareToken.expires_at && new Date(shareToken.expires_at) < new Date()) {
     return res.status(410).json({ error: "This share link has expired" });
   }
@@ -110,7 +124,7 @@ export default async function handler(
       "id, code, original_url, title, created_at, total_clicks, unique_clicks",
     )
     .eq("id", shareToken.short_url_id)
-    .single();
+    .single<ShortUrlSummaryRow>();
 
   if (urlError || !shortUrl) {
     return res.status(404).json({ error: "URL not found" });
@@ -135,7 +149,7 @@ export default async function handler(
       startDate = new Date(0);
   }
 
-  // Fetch click events
+  // Fetch click events scoped strictly to this short_url_id
   let query = supabase
     .from("click_events")
     .select("*")
@@ -146,16 +160,17 @@ export default async function handler(
     query = query.gte("timestamp", startDate.toISOString());
   }
 
-  const { data: clickEvents, error: clickError } = await query.limit(10000);
+  const { data: clickEvents, error: clickError } = await query
+    .limit(10000)
+    .returns<ClickEvent[]>();
 
   if (clickError) {
     console.error("Error fetching clicks:", clickError);
     return res.status(500).json({ error: "Failed to fetch analytics" });
   }
 
-  const events = (clickEvents || []) as ClickEvent[];
+  const events = clickEvents || [];
 
-  // Process analytics data
   const countries = groupAndCount(events, (c) => c.country_name || c.country);
   const devices = groupAndCount(events, (c) => c.device_type);
   const browsers = groupAndCount(events, (c) => c.browser);
@@ -175,30 +190,29 @@ export default async function handler(
   );
 
   // Timeline (daily aggregation)
-  const timelineMap: Record<string, number> = {};
+  const timelineMap = new Map<string, number>();
   events.forEach((c) => {
     const date = c.timestamp.split("T")[0];
-    timelineMap[date] = (timelineMap[date] || 0) + 1;
+    timelineMap.set(date, (timelineMap.get(date) || 0) + 1);
   });
-  const timeline = Object.entries(timelineMap)
+  const timeline = Array.from(timelineMap.entries())
     .map(([date, clicks]) => ({ date, clicks }))
     .sort((a, b) => a.date.localeCompare(b.date));
 
-  // Hourly distribution
-  const hourlyClicks: Record<number, number> = {};
-  for (let i = 0; i < 24; i++) hourlyClicks[i] = 0;
+  // Hourly distribution (0-23 UTC)
+  const hourlyClicks = new Array<number>(24).fill(0);
   events.forEach((c) => {
-    const hour = new Date(c.timestamp).getHours();
-    hourlyClicks[hour] = (hourlyClicks[hour] || 0) + 1;
+    const hour = new Date(c.timestamp).getUTCHours();
+    if (hour >= 0 && hour < 24) {
+      hourlyClicks[hour] += 1;
+    }
   });
-  const hourlyDistribution = Object.entries(hourlyClicks)
-    .map(([hour, clicks]) => ({ hour: parseInt(hour), clicks }))
-    .sort((a, b) => a.hour - b.hour);
+  const hourlyDistribution = hourlyClicks.map((clicks, hour) => ({
+    hour,
+    clicks,
+  }));
 
-  // QR scans (filtered by period)
   const qrScans = events.filter((c) => c.source_type === "qr").length;
-
-  // Compute period-filtered click counts from events (not all-time totals)
   const periodTotalClicks = events.length;
   const periodUniqueClicks = new Set(
     events.map((e) => e.fingerprint || e.ip_hash),

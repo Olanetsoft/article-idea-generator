@@ -257,7 +257,17 @@ export function UserMenu() {
 
 // Mobile variant - displays inline without dropdown
 export function UserMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
-  const { user, profile, isLoading, signOut } = useAuth();
+  const { user, profile, isLoading, signInWithGoogle, signOut } = useAuth();
+
+  const handleSignIn = async () => {
+    try {
+      onNavigate?.();
+      await signInWithGoogle();
+    } catch (error) {
+      console.error("Sign in error:", error);
+      toast.error("Failed to sign in. Please try again.");
+    }
+  };
 
   const handleSignOut = async () => {
     try {
@@ -291,9 +301,9 @@ export function UserMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
 
   if (!user) {
     return (
-      <Link
-        href="/auth/signin"
-        onClick={handleNavigate}
+      <button
+        type="button"
+        onClick={handleSignIn}
         className="flex items-center gap-3 w-full px-4 py-3.5 rounded-xl text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30 font-medium transition-[background-color,transform] active:scale-[0.98]"
       >
         <svg
@@ -301,6 +311,7 @@ export function UserMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
+          aria-hidden="true"
         >
           <path
             strokeLinecap="round"
@@ -309,8 +320,8 @@ export function UserMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
             d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"
           />
         </svg>
-        Sign In
-      </Link>
+        Sign In with Google
+      </button>
     );
   }
 
