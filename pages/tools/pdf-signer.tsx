@@ -23,6 +23,7 @@ import {
   hasStrokeSupport,
   hasFontSizeSupport,
   saveSignedPdf,
+  createSampleAgreementPdf,
   type PlacedElement,
   type ToolType,
 } from "@/lib/pdf-signer";
@@ -1744,6 +1745,7 @@ export default function PDFSigner() {
   const [showSignaturePad, setShowSignaturePad] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isGeneratingSample, setIsGeneratingSample] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   // Undo/Redo history state
@@ -2075,6 +2077,21 @@ export default function PDFSigner() {
       toast.error("Failed to load PDF");
     }
   }, []);
+
+  // Load a generated client-side sample PDF so new users can test immediately
+  const handleLoadSamplePdf = useCallback(async () => {
+    setIsGeneratingSample(true);
+    try {
+      const sampleFile = await createSampleAgreementPdf();
+      await handleFileUpload(sampleFile);
+      trackToolUsage("pdf_signer", "sample_pdf");
+    } catch (error) {
+      console.error("Failed to create sample PDF:", error);
+      toast.error("Failed to load sample PDF");
+    } finally {
+      setIsGeneratingSample(false);
+    }
+  }, [handleFileUpload]);
 
   // Drag and drop handlers
   const handleDragOver = (e: React.DragEvent) => {
@@ -2542,13 +2559,31 @@ export default function PDFSigner() {
                 <p className="text-gray-500 dark:text-gray-400 mb-6">
                   {t("tools.pdfSigner.uploadSubtitle")}
                 </p>
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="px-6 py-3 bg-violet-600 text-white font-medium rounded-xl hover:bg-violet-700 transition-colors"
-                >
-                  {t("tools.pdfSigner.selectFile")}
-                </button>
-                <p className="text-sm text-gray-400 mt-4">
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-6 py-3 bg-violet-600 text-white font-medium rounded-xl hover:bg-violet-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                  >
+                    {t("tools.pdfSigner.selectFile")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLoadSamplePdf}
+                    disabled={isGeneratingSample}
+                    className="inline-flex items-center gap-2 px-5 py-3 bg-white dark:bg-dark-card text-gray-800 dark:text-gray-200 font-medium rounded-xl border border-gray-300 dark:border-dark-border hover:border-violet-500 dark:hover:border-violet-500 hover:text-violet-700 dark:hover:text-violet-300 transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                  >
+                    {isGeneratingSample ? (
+                      <Spinner className="w-4 h-4" />
+                    ) : (
+                      <DocumentTextIcon className="w-4 h-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {isGeneratingSample ? "Preparing…" : "Try Sample PDF"}
+                    </span>
+                  </button>
+                </div>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-4">
                   {t("tools.pdfSigner.maxSize")}
                 </p>
               </div>
@@ -2558,7 +2593,7 @@ export default function PDFSigner() {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="flex flex-col lg:flex-row gap-4"
+              className="flex flex-col lg:flex-row gap-4 pb-20 lg:pb-0"
             >
               {/* Left Sidebar - Tools */}
               <div className="lg:w-64 flex-shrink-0">
@@ -2843,6 +2878,76 @@ export default function PDFSigner() {
                 />
               </div>
             </motion.div>
+          )}
+
+          {/* Sticky Mobile Quick-Action Bar when a PDF is open */}
+          {pdfFile && (
+            <div
+              role="region"
+              aria-label="Quick PDF actions"
+              className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-t border-gray-200 dark:border-dark-border px-3 py-2.5 shadow-lg"
+            >
+              <div className="max-w-xl mx-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleUndo}
+                  disabled={historyIndex <= 0}
+                  aria-label="Undo"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-gray-300 dark:border-dark-border text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-dark-border disabled:opacity-40"
+                >
+                  <ReplyIcon className="w-5 h-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRedo}
+                  disabled={historyIndex >= history.length - 1}
+                  aria-label="Redo"
+                  className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-gray-300 dark:border-dark-border text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-dark-border disabled:opacity-40"
+                >
+                  <ReplyIcon
+                    className="w-5 h-5 transform scale-x-[-1]"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!currentSignature) {
+                      setShowSignaturePad(true);
+                    } else {
+                      setSelectedTool(
+                        selectedTool === "signature" ? null : "signature",
+                      );
+                    }
+                  }}
+                  className={`min-h-[44px] px-3 flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                    selectedTool === "signature"
+                      ? "bg-violet-100 dark:bg-violet-900/40 border-violet-500 text-violet-700 dark:text-violet-300"
+                      : "bg-white dark:bg-dark-card border-gray-300 dark:border-dark-border text-gray-700 dark:text-gray-200"
+                  }`}
+                >
+                  <PencilIcon className="w-4 h-4" aria-hidden="true" />
+                  <span>{currentSignature ? "Sign" : "Create Sign"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  disabled={isProcessing || elements.length === 0}
+                  className="flex-1 min-h-[44px] px-4 flex items-center justify-center gap-2 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-semibold disabled:opacity-50 transition-colors"
+                >
+                  {isProcessing ? (
+                    <Spinner className="w-4 h-4" />
+                  ) : (
+                    <DownloadIcon className="w-4 h-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {elements.length > 0
+                      ? `Save (${elements.length})`
+                      : "Download"}
+                  </span>
+                </button>
+              </div>
+            </div>
           )}
 
           {/* Features Section */}

@@ -3,7 +3,7 @@
 // Refactored with DRY principles and clean code architecture
 // ============================================================================
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -28,7 +28,6 @@ import {
   SaveIcon,
   SparklesIcon,
   CollectionIcon,
-  PencilIcon,
 } from "@heroicons/react/outline";
 
 // Import constants and utilities
@@ -62,15 +61,11 @@ import {
   CardButton,
   LoadingSpinner,
   FeatureCard,
-  ElementToolbar,
   BackgroundControls,
 } from "@/components/cover-image";
 
-// Import advanced editor types
-import type {
-  BackgroundSettings,
-  ShapeElement,
-} from "@/lib/cover-image/editor-types";
+// Import background settings type
+import type { BackgroundSettings } from "@/lib/cover-image/editor-types";
 
 // ============================================================================
 // Constants
@@ -93,11 +88,6 @@ const TABS: { id: TabId; labelKey: string; icon: JSX.Element }[] = [
     id: "layout",
     labelKey: "tools.coverImage.tabLayout",
     icon: <TemplateIcon className="w-4 h-4" />,
-  },
-  {
-    id: "editor",
-    labelKey: "tools.coverImage.tabEditor",
-    icon: <PencilIcon className="w-4 h-4" />,
   },
   {
     id: "export",
@@ -306,7 +296,17 @@ function ContentTab({ hook, t }: TabContentProps): JSX.Element {
   );
 }
 
-function StyleTab({ hook, t }: TabContentProps): JSX.Element {
+interface StyleTabProps extends TabContentProps {
+  backgroundSettings: BackgroundSettings;
+  onBackgroundChange: (settings: BackgroundSettings) => void;
+}
+
+function StyleTab({
+  hook,
+  t,
+  backgroundSettings,
+  onBackgroundChange,
+}: StyleTabProps): JSX.Element {
   const { settings, updateSetting } = hook;
 
   return (
@@ -433,6 +433,15 @@ function StyleTab({ hook, t }: TabContentProps): JSX.Element {
         max={120}
         unit="px"
       />
+
+      {/* Custom Background Image & Filters */}
+      <div className="pt-4 border-t border-gray-200 dark:border-dark-border">
+        <FormLabel>Background Image &amp; Filters</FormLabel>
+        <BackgroundControls
+          settings={backgroundSettings}
+          onChange={onBackgroundChange}
+        />
+      </div>
     </>
   );
 }
@@ -489,88 +498,6 @@ function LayoutTab({ hook, t }: TabContentProps): JSX.Element {
         max={50}
         unit="px"
       />
-    </>
-  );
-}
-
-// Extended tab props for advanced editor features
-interface EditorTabProps extends TabContentProps {
-  backgroundSettings: BackgroundSettings;
-  onBackgroundChange: (settings: BackgroundSettings) => void;
-  onAddText: () => void;
-  onAddShape: (type: ShapeElement["shapeType"]) => void;
-  onAddBadge: (text: string, bgColor: string, textColor: string) => void;
-  onAddEmoji: (emoji: string) => void;
-  onAddImage: (src: string) => void;
-}
-
-function EditorTab({
-  hook,
-  t,
-  backgroundSettings,
-  onBackgroundChange,
-  onAddText,
-  onAddShape,
-  onAddBadge,
-  onAddEmoji,
-  onAddImage,
-}: EditorTabProps): JSX.Element {
-  return (
-    <>
-      {/* Advanced Mode Info Banner */}
-      <div className="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-xl mb-4">
-        <div className="flex items-start gap-3">
-          <div className="p-2 bg-amber-500/20 rounded-lg">
-            <SparklesIcon className="w-5 h-5 text-amber-500" aria-hidden="true" />
-          </div>
-          <div>
-            <h4 className="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2">
-              Advanced Editor Mode
-              <span className="text-[10px] px-2 py-0.5 bg-amber-500/20 text-amber-700 dark:text-amber-400 rounded-full font-medium">
-                BETA
-              </span>
-            </h4>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              <strong className="text-amber-600 dark:text-amber-400">
-                Background Image & Filters
-              </strong>{" "}
-              are fully functional below. Element tools (shapes, badges, emojis)
-              are coming soon with full drag & drop support.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Advanced Editor Section */}
-      <div className="space-y-4">
-        {/* Background Image Controls - This works! */}
-        <div>
-          <FormLabel>Background Image</FormLabel>
-          <BackgroundControls
-            settings={backgroundSettings}
-            onChange={onBackgroundChange}
-          />
-        </div>
-
-        {/* Element Toolbar - Coming Soon */}
-        <div className="opacity-50 pointer-events-none">
-          <div className="flex items-center justify-between mb-1">
-            <FormLabel>Add Elements</FormLabel>
-            <span className="text-[10px] px-2 py-0.5 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-full">
-              Coming Soon
-            </span>
-          </div>
-          <ElementToolbar
-            onAddText={onAddText}
-            onAddShape={onAddShape}
-            onAddBadge={onAddBadge}
-            onAddEmoji={onAddEmoji}
-            onAddImage={onAddImage}
-            disabled
-          />
-        </div>
-
-      </div>
     </>
   );
 }
@@ -1074,18 +1001,6 @@ export default function CoverImageGeneratorPage(): JSX.Element {
     setBackgroundSettings,
   } = hook;
 
-  // Element handlers (no-op placeholders until the canvas editor ships;
-  // the element toolbar is rendered disabled)
-  const handleAddText = useCallback(() => {}, []);
-  const handleAddShape = useCallback((_type: ShapeElement["shapeType"]) => {},
-  []);
-  const handleAddBadge = useCallback(
-    (_text: string, _bgColor: string, _textColor: string) => {},
-    [],
-  );
-  const handleAddEmoji = useCallback((_emoji: string) => {}, []);
-  const handleAddImage = useCallback((_src: string) => {}, []);
-
   // SEO configuration
   const { locale: currentLocale, locales, defaultLocale } = router;
   const pageUrl =
@@ -1101,22 +1016,15 @@ export default function CoverImageGeneratorPage(): JSX.Element {
       case "content":
         return <ContentTab {...props} />;
       case "style":
-        return <StyleTab {...props} />;
-      case "layout":
-        return <LayoutTab {...props} />;
-      case "editor":
         return (
-          <EditorTab
+          <StyleTab
             {...props}
             backgroundSettings={backgroundSettings}
             onBackgroundChange={setBackgroundSettings}
-            onAddText={handleAddText}
-            onAddShape={handleAddShape}
-            onAddBadge={handleAddBadge}
-            onAddEmoji={handleAddEmoji}
-            onAddImage={handleAddImage}
           />
         );
+      case "layout":
+        return <LayoutTab {...props} />;
       case "export":
         return <ExportTab {...props} />;
       default:
@@ -1244,15 +1152,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
                   name: "Can I upload a background image?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes! In the Editor tab, you can upload custom background images. Apply filters like blur, brightness, contrast, saturation, and opacity adjustments to create the perfect backdrop for your cover.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "What is the Editor tab?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "The Editor tab lets you upload a custom background image and fine-tune it with filters like blur, brightness, contrast, saturation, and a color overlay. Additional element tools (text layers, shapes, badges, and emojis) are planned for a future update.",
+                    text: "Yes! In the Style tab, you can upload custom background images and fine-tune them with blur, brightness, contrast, saturation, and color overlay controls.",
                   },
                 },
                 {
@@ -1505,11 +1405,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
                 },
                 {
                   q: "Can I upload a background image?",
-                  a: "Yes! In the Editor tab, you can upload custom background images and apply filters like blur, brightness, contrast, and saturation adjustments.",
-                },
-                {
-                  q: "What is the Editor tab?",
-                  a: "The Editor tab lets you upload a custom background image and fine-tune it with filters like blur, brightness, contrast, saturation, and a color overlay. Additional element tools (text layers, shapes, badges, and emojis) are planned for a future update.",
+                  a: "Yes! In the Style tab, you can upload custom background images and fine-tune them with blur, brightness, contrast, saturation, and color overlay controls.",
                 },
                 {
                   q: "Are my images saved?",
