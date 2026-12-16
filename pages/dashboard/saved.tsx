@@ -193,7 +193,7 @@ export default function SavedWorkspacePage(): JSX.Element {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <input
             ref={importInputRef}
             type="file"
@@ -204,38 +204,38 @@ export default function SavedWorkspacePage(): JSX.Element {
           <button
             type="button"
             onClick={() => importInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-gray-200 hover:border-violet-400 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-[38px] text-xs sm:text-sm font-medium rounded-lg bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-gray-200 hover:border-violet-400 transition-colors"
           >
-            <UploadIcon className="w-4 h-4" aria-hidden="true" />
+            <UploadIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             Import
           </button>
           <button
             type="button"
             onClick={handleExport}
             disabled={totalCount === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-gray-200 hover:border-violet-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-[38px] text-xs sm:text-sm font-medium rounded-lg bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 text-gray-700 dark:text-gray-200 hover:border-violet-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            <DownloadIcon className="w-4 h-4" aria-hidden="true" />
+            <DownloadIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
             Export JSON
           </button>
           {totalCount > 0 && (
             <button
               type="button"
               onClick={() => setShowClearConfirm(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 sm:py-2 min-h-[42px] sm:min-h-[38px] text-xs sm:text-sm font-medium rounded-lg bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
             >
-              <TrashIcon className="w-4 h-4" aria-hidden="true" />
+              <TrashIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
               Clear All
             </button>
           )}
         </div>
       </div>
 
-      {/* WAI-ARIA Filter Tabs */}
+      {/* WAI-ARIA Filter Tabs — balanced 2x2 grid on mobile, inline pills on desktop */}
       <div
         role="tablist"
         aria-label="Filter saved workspace items"
-        className="flex flex-wrap gap-2 mb-6"
+        className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-6"
       >
         {tabs.map((tab, idx) => {
           const isSelected = activeTab === tab.id;
@@ -295,16 +295,16 @@ export default function SavedWorkspacePage(): JSX.Element {
             <p className="text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto mb-6">
               Click <strong>Save</strong> on any generated title, article abstract, or cover image preset to keep your best ideas organized in one place.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
               <Link
                 href="/"
-                className="px-5 py-2.5 text-sm font-semibold rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors"
+                className="px-5 py-2.5 text-sm font-semibold rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors text-center"
               >
                 Generate Article Ideas
               </Link>
               <Link
                 href="/tools/cover-image-generator"
-                className="px-5 py-2.5 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-800 dark:text-gray-200 hover:border-violet-500 transition-colors"
+                className="px-5 py-2.5 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-800 dark:text-gray-200 hover:border-violet-500 transition-colors text-center"
               >
                 Create a Cover Image
               </Link>
@@ -362,31 +362,31 @@ export default function SavedWorkspacePage(): JSX.Element {
                           <TrashIcon className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100 dark:border-zinc-800">
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-2.5 border-t border-gray-100 dark:border-zinc-800">
                         <button
                           type="button"
                           onClick={() => copyText(item.title, "Title")}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[34px] text-xs font-medium rounded-lg sm:rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
                         >
-                          <ClipboardCopyIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <ClipboardCopyIcon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                           Copy
                         </button>
                         <Link
                           href={`/tools/cover-image-generator?title=${encodeURIComponent(
                             item.title.slice(0, 200),
                           )}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[34px] text-xs font-medium rounded-lg sm:rounded-md bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50"
                         >
-                          <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <PhotographIcon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                           Create Cover
                         </Link>
                         <Link
                           href={`/tools/title-case?text=${encodeURIComponent(
                             item.title.slice(0, 300),
                           )}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
+                          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[34px] text-xs font-medium rounded-lg sm:rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
                         >
-                          <MenuAlt2Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <MenuAlt2Icon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                           Format Case
                         </Link>
                       </div>
@@ -432,31 +432,31 @@ export default function SavedWorkspacePage(): JSX.Element {
                           <TrashIcon className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100 dark:border-zinc-800">
+                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 pt-2.5 border-t border-gray-100 dark:border-zinc-800">
                         <button
                           type="button"
                           onClick={() => copyText(item.abstract, "Abstract")}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[34px] text-xs font-medium rounded-lg sm:rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
                         >
-                          <ClipboardCopyIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <ClipboardCopyIcon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                           Copy Abstract
                         </button>
                         <Link
                           href={`/tools/word-counter?text=${encodeURIComponent(
                             item.abstract.slice(0, 1500),
                           )}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[34px] text-xs font-medium rounded-lg sm:rounded-md bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-zinc-700"
                         >
-                          <DocumentTextIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <DocumentTextIcon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                           Word Counter
                         </Link>
                         <Link
                           href={`/tools/cover-image-generator?title=${encodeURIComponent(
                             item.title.slice(0, 200),
                           )}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50"
+                          className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:px-2.5 sm:py-1.5 min-h-[40px] sm:min-h-[34px] text-xs font-medium rounded-lg sm:rounded-md bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/50"
                         >
-                          <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                          <PhotographIcon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
                           Create Cover
                         </Link>
                       </div>

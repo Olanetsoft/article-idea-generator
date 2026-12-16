@@ -175,7 +175,7 @@ export default function AbstractDisplay({
       <div
         className={`transition-[max-height,opacity] duration-300 ease-in-out ${
           isExpanded
-            ? "max-h-[800px] opacity-100 overflow-visible"
+            ? "max-h-[2000px] opacity-100 overflow-visible"
             : "max-h-0 opacity-0 overflow-hidden"
         }`}
       >
@@ -194,20 +194,42 @@ export default function AbstractDisplay({
 
         {/* Stats Bar */}
         <div className="px-3 sm:px-4 py-2 bg-zinc-50 dark:bg-dark-card/50 border-t border-zinc-200 dark:border-dark-border">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs text-gray-500 dark:text-gray-400">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gray-600 dark:text-gray-400">
             <span className="flex items-center gap-1">
               <span aria-hidden="true">📊</span> {stats.wordCount} words
             </span>
-            <span className="hidden xs:inline">·</span>
-            <span className="hidden sm:inline">{stats.charCount} chars</span>
-            <span className="hidden sm:inline">·</span>
+            <span aria-hidden="true">·</span>
+            <span>{stats.charCount} chars</span>
+            <span aria-hidden="true">·</span>
             <span>~{stats.readingTime} min read</span>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="px-3 sm:px-4 py-3 border-t border-zinc-200 dark:border-dark-border bg-zinc-50/50 dark:bg-dark-card/30">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Action Buttons — symmetric labeled 2-column grid on mobile, inline bar on desktop */}
+        <div className="px-3 sm:px-4 py-3 border-t border-zinc-200 dark:border-dark-border bg-zinc-50/50 dark:bg-dark-card/30 rounded-b-xl">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2">
+            {/* Copy Text */}
+            <button
+              type="button"
+              onClick={handleCopyText}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors active:scale-95 min-h-[40px] sm:min-h-[38px]"
+              aria-label="Copy text"
+            >
+              <ClipboardCopyIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <span>Copy</span>
+            </button>
+
+            {/* Copy Markdown */}
+            <button
+              type="button"
+              onClick={handleCopyMarkdown}
+              className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors active:scale-95 min-h-[40px] sm:min-h-[38px]"
+              aria-label="Copy as Markdown"
+            >
+              <DocumentDuplicateIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <span>Copy MD</span>
+            </button>
+
             {/* Save Abstract to Workspace */}
             {(() => {
               const saved = isAbstractSaved(title, cleanAbstract);
@@ -224,10 +246,10 @@ export default function AbstractDisplay({
                   }}
                   aria-pressed={saved}
                   aria-label={saved ? "Saved to workspace" : "Save abstract to workspace"}
-                  className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium rounded-lg border transition-colors active:scale-95 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 ${
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors active:scale-95 min-h-[40px] sm:min-h-[38px] ${
                     saved
                       ? "text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border-violet-300 dark:border-violet-700"
-                      : "text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border-zinc-200 dark:border-dark-border hover:bg-zinc-50 dark:hover:bg-zinc-700"
+                      : "text-gray-700 dark:text-gray-200 bg-white dark:bg-dark-card border-zinc-200 dark:border-dark-border hover:bg-zinc-50 dark:hover:bg-zinc-700"
                   }`}
                 >
                   {saved ? (
@@ -235,55 +257,38 @@ export default function AbstractDisplay({
                   ) : (
                     <BookmarkIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                   )}
-                  <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
+                  <span>{saved ? "Saved" : "Save"}</span>
                 </button>
               );
             })()}
 
-            {/* Copy Text */}
-            <button
-              onClick={handleCopyText}
-              className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors active:scale-95 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
-              aria-label="Copy text"
-            >
-              <ClipboardCopyIcon className="w-4 h-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Copy</span>
-            </button>
-
-            {/* Copy Markdown */}
-            <button
-              onClick={handleCopyMarkdown}
-              className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors active:scale-95 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
-              aria-label="Copy as Markdown"
-            >
-              <DocumentDuplicateIcon className="w-4 h-4 flex-shrink-0" />
-              <span className="hidden sm:inline">Copy MD</span>
-            </button>
-
             {/* Share Dropdown */}
             <div className="relative" ref={shareContainerRef}>
               <button
+                type="button"
                 ref={shareButtonRef}
                 onClick={() => setShowShareMenu(!showShareMenu)}
-                className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors active:scale-95 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
+                className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors active:scale-95 min-h-[40px] sm:min-h-[38px]"
                 aria-label="Share"
                 aria-expanded={showShareMenu}
               >
-                <ShareIcon className="w-4 h-4 flex-shrink-0" />
-                <span className="hidden sm:inline">Share</span>
+                <ShareIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                <span>Share</span>
               </button>
 
               {showShareMenu && (
-                <div className="absolute bottom-full left-0 sm:left-auto sm:right-0 mb-2 w-44 bg-white dark:bg-dark-card rounded-lg shadow-lg border border-zinc-200 dark:border-dark-border py-1 z-20">
+                <div className="absolute bottom-full right-0 mb-2 w-full min-w-[152px] sm:w-44 bg-white dark:bg-dark-card rounded-lg shadow-lg border border-zinc-200 dark:border-dark-border py-1 z-20">
                   <button
+                    type="button"
                     onClick={shareOnTwitter}
-                    className="w-full px-4 py-3 sm:py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-200 dark:active:bg-zinc-600"
+                    className="w-full px-4 py-2.5 sm:py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-200 dark:active:bg-zinc-600"
                   >
                     <span aria-hidden="true">🐦</span> Twitter / X
                   </button>
                   <button
+                    type="button"
                     onClick={shareOnLinkedIn}
-                    className="w-full px-4 py-3 sm:py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-200 dark:active:bg-zinc-600"
+                    className="w-full px-4 py-2.5 sm:py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-zinc-100 dark:hover:bg-zinc-700 active:bg-zinc-200 dark:active:bg-zinc-600"
                   >
                     <span aria-hidden="true">💼</span> LinkedIn
                   </button>
@@ -296,11 +301,11 @@ export default function AbstractDisplay({
               href={`/tools/cover-image-generator?title=${encodeURIComponent(
                 title.slice(0, 200),
               )}`}
-              className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/25 border border-violet-200 dark:border-violet-800/70 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/45 transition-colors min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/25 border border-violet-200 dark:border-violet-800/70 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/45 transition-colors min-h-[40px] sm:min-h-[38px]"
               aria-label="Create cover image with this title"
             >
               <PhotographIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Cover Image</span>
+              <span className="truncate">Cover Image</span>
             </Link>
 
             {/* Analyze in Word Counter Handoff */}
@@ -308,32 +313,29 @@ export default function AbstractDisplay({
               href={`/tools/word-counter?text=${encodeURIComponent(
                 cleanAbstract.slice(0, 1500),
               )}`}
-              className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors min-h-[40px] sm:min-h-[38px]"
               aria-label="Analyze abstract in Word Counter"
             >
               <DocumentTextIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Word Counter</span>
+              <span className="truncate">Word Counter</span>
             </Link>
-
-            {/* Spacer for mobile - push regenerate to end */}
-            <div className="flex-1 min-w-0" />
 
             {/* Regenerate Button */}
             {onRegenerate && (
               <button
+                type="button"
                 onClick={onRegenerate}
                 disabled={isRegenerating}
-                className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
+                className="col-span-2 sm:col-span-1 sm:ml-auto flex items-center justify-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border border-violet-200 dark:border-violet-800 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 min-h-[40px] sm:min-h-[38px]"
                 aria-label={isRegenerating ? "Regenerating" : "Regenerate"}
               >
                 <RefreshIcon
                   className={`w-4 h-4 flex-shrink-0 ${
                     isRegenerating ? "animate-spin" : ""
                   }`}
+                  aria-hidden="true"
                 />
-                <span className="hidden sm:inline">
-                  {isRegenerating ? "…" : "Regenerate"}
-                </span>
+                <span>{isRegenerating ? "Regenerating…" : "Regenerate"}</span>
               </button>
             )}
           </div>

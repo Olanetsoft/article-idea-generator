@@ -782,9 +782,9 @@ function Preview({ hook, t, backgroundSettings }: PreviewProps): JSX.Element {
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, delay: 0.2 }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.15 }}
       className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200 dark:border-dark-border shadow-sm"
     >
       <div className="p-4 border-b border-gray-200 dark:border-dark-border flex items-center justify-between">
@@ -1269,9 +1269,9 @@ export default function CoverImageGeneratorPage(): JSX.Element {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Panel - Settings with Tabs */}
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
               className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200 dark:border-dark-border shadow-sm"
             >
               {/* WAI-ARIA Tabs */}
@@ -1313,16 +1313,14 @@ export default function CoverImageGeneratorPage(): JSX.Element {
                             ?.focus();
                         }
                       }}
-                      className={`flex-1 min-w-[80px] min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
+                      className={`flex-1 min-w-[72px] min-h-[52px] sm:min-h-[44px] flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 sm:px-4 py-2 sm:py-3 text-[11px] sm:text-sm font-medium transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
                         isSelected
                           ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-900/10"
                           : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                       }`}
                     >
                       <span aria-hidden="true">{tab.icon}</span>
-                      <span className="hidden sm:inline">
-                        {t(tab.labelKey)}
-                      </span>
+                      <span>{t(tab.labelKey)}</span>
                     </button>
                   );
                 })}

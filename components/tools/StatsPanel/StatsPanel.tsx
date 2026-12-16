@@ -15,18 +15,24 @@ interface StatItemProps {
   label: string;
   value: string | number;
   highlight?: boolean;
+  className?: string;
 }
 
-function StatItem({ label, value, highlight = false }: StatItemProps) {
+function StatItem({
+  label,
+  value,
+  highlight = false,
+  className = "",
+}: StatItemProps) {
   return (
     <div
-      className={`p-2 sm:p-3 rounded-lg ${
+      className={`p-2.5 sm:p-3 rounded-lg ${
         highlight
           ? "bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800"
           : "bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border"
-      }`}
+      } ${className}`}
     >
-      <p className="text-[10px] sm:text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mb-0.5 sm:mb-1 truncate">
+      <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 uppercase tracking-wide leading-tight mb-1">
         {label}
       </p>
       <p
@@ -77,6 +83,7 @@ export default function StatsPanel({ stats }: StatsPanelProps) {
           <StatItem
             label={t("tools.wordCounter.paragraphs")}
             value={stats.paragraphs.toLocaleString()}
+            className="col-span-2 xs:col-span-1 lg:col-span-2"
           />
         </div>
       </div>
