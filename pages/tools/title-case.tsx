@@ -110,7 +110,7 @@ function CaseCard({ caseResult, onCopy, isCopied, index }: CaseCardProps) {
         style={{ wordBreak: "break-word" }}
       >
         {caseResult.result || (
-          <span className="text-gray-400 dark:text-gray-500 italic font-sans">
+          <span className="text-gray-600 dark:text-gray-400 italic font-sans">
             Enter text above…
           </span>
         )}
@@ -604,7 +604,10 @@ export default function TitleCasePage(): JSX.Element {
                 {t("tools.titleCase.inputLabel")}
               </label>
 
-              <div className="flex flex-wrap items-center gap-2 justify-start sm:justify-end">
+              <div
+                aria-live="polite"
+                className="flex flex-wrap items-center gap-2 justify-start sm:justify-end"
+              >
                 <AnimatePresence mode="wait">
                   {detectedCase && text.trim() && (
                     <motion.span

@@ -684,7 +684,7 @@ export default function BackgroundRemover() {
                   <span className="inline-block px-6 py-3 bg-violet-600 text-white font-medium rounded-xl hover:bg-violet-700 transition-colors">
                     {t("tools.backgroundRemover.selectFile")}
                   </span>
-                  <p className="text-sm text-gray-400 mt-4">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-4">
                     {t("tools.backgroundRemover.maxSize")}
                   </p>
                 </div>
@@ -728,7 +728,7 @@ export default function BackgroundRemover() {
                   style={{ width: `${progress.value}%` }}
                 />
               </div>
-              <p className="text-sm tabular-nums text-gray-400 mt-2">
+              <p className="text-sm tabular-nums text-gray-600 dark:text-gray-400 mt-2">
                 {Math.round(progress.value)}%
               </p>
             </motion.div>

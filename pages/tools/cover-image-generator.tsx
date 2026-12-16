@@ -1317,28 +1317,69 @@ export default function CoverImageGeneratorPage(): JSX.Element {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200 dark:border-dark-border shadow-sm"
             >
-              {/* Tabs */}
-              <div className="flex border-b border-gray-200 dark:border-dark-border overflow-x-auto">
-                {TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    aria-label={t(tab.labelKey)}
-                    aria-pressed={activeTab === tab.id}
-                    className={`flex-1 min-w-[80px] flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
-                      activeTab === tab.id
-                        ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-900/10"
-                        : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    }`}
-                  >
-                    <span aria-hidden="true">{tab.icon}</span>
-                    <span className="hidden sm:inline">{t(tab.labelKey)}</span>
-                  </button>
-                ))}
+              {/* WAI-ARIA Tabs */}
+              <div
+                role="tablist"
+                aria-label="Cover image settings"
+                className="flex border-b border-gray-200 dark:border-dark-border overflow-x-auto"
+              >
+                {TABS.map((tab, index) => {
+                  const isSelected = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      id={`cover-tab-${tab.id}`}
+                      role="tab"
+                      type="button"
+                      aria-selected={isSelected}
+                      aria-controls="cover-tabpanel"
+                      aria-label={t(tab.labelKey)}
+                      tabIndex={isSelected ? 0 : -1}
+                      onClick={() => setActiveTab(tab.id)}
+                      onKeyDown={(e) => {
+                        let nextIndex: number | null = null;
+                        if (e.key === "ArrowRight") {
+                          nextIndex = (index + 1) % TABS.length;
+                        } else if (e.key === "ArrowLeft") {
+                          nextIndex = (index - 1 + TABS.length) % TABS.length;
+                        } else if (e.key === "Home") {
+                          nextIndex = 0;
+                        } else if (e.key === "End") {
+                          nextIndex = TABS.length - 1;
+                        }
+                        if (nextIndex !== null) {
+                          e.preventDefault();
+                          const nextTab = TABS[nextIndex];
+                          setActiveTab(nextTab.id);
+                          document
+                            .getElementById(`cover-tab-${nextTab.id}`)
+                            ?.focus();
+                        }
+                      }}
+                      className={`flex-1 min-w-[80px] min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
+                        isSelected
+                          ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-900/10"
+                          : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
+                      }`}
+                    >
+                      <span aria-hidden="true">{tab.icon}</span>
+                      <span className="hidden sm:inline">
+                        {t(tab.labelKey)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Tab Content */}
-              <div className="p-4 sm:p-6 space-y-5">{renderTabContent()}</div>
+              <div
+                id="cover-tabpanel"
+                role="tabpanel"
+                aria-labelledby={`cover-tab-${activeTab}`}
+                className="p-4 sm:p-6 space-y-5"
+              >
+                {renderTabContent()}
+              </div>
             </motion.div>
 
             {/* Right Panel - Preview */}
