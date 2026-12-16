@@ -1,11 +1,13 @@
 import "../styles/globals.css";
 import type { AppProps } from "next/app";
+import Head from "next/head";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/react";
 import { ThemeProvider } from "next-themes";
 import { MotionConfig } from "framer-motion";
+import { Toaster } from "react-hot-toast";
 import { Inter, Space_Grotesk } from "@next/font/google";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { AuthProvider } from "@/contexts";
@@ -59,6 +61,10 @@ export default function App({ Component, pageProps }: AppProps) {
 
   return (
     <>
+      <Head>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+
       {/* Google Analytics 4 - Only load if user has consented */}
       {GA_MEASUREMENT_ID && analyticsEnabled && (
         <>
@@ -85,7 +91,7 @@ export default function App({ Component, pageProps }: AppProps) {
 
       <ThemeProvider enableSystem={true} attribute="class">
         <AuthProvider>
-          <ErrorBoundary>
+          <ErrorBoundary key={router.asPath}>
             <MotionConfig reducedMotion="user">
               <div
                 className={`${inter.variable} ${spaceGrotesk.variable} ${inter.className}`}
@@ -96,6 +102,10 @@ export default function App({ Component, pageProps }: AppProps) {
                 >
                   Skip to content
                 </a>
+                <Toaster
+                  position="top-center"
+                  toastOptions={{ duration: 3000 }}
+                />
                 <Component {...pageProps} />
                 {/* Vercel Analytics - Only load if user has consented */}
                 {analyticsEnabled && <Analytics />}

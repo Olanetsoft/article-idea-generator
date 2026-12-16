@@ -1,17 +1,8 @@
 import Head from "next/head";
 import Link from "next/link";
-import React, {
-  useState,
-  FormEvent,
-  useEffect,
-  useRef,
-  lazy,
-  Suspense,
-} from "react";
-import dynamic from "next/dynamic";
+import React, { useState, FormEvent, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
-import { Toaster, toast } from "react-hot-toast";
-import { Space_Grotesk } from "@next/font/google";
+import { toast } from "react-hot-toast";
 import {
   SearchIcon,
   DocumentSearchIcon,
@@ -24,6 +15,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ResizablePanel,
   Header,
+  Footer,
   TitleListSkeleton,
   AbstractSkeleton,
   AbstractDisplay,
@@ -34,33 +26,33 @@ import {
   trackGenerateTitles,
   trackGenerateAbstract,
   trackCopyTitle,
-  trackCopyAbstract,
   trackShareTitle,
   trackVoiceInputUsed,
   trackSeoModeToggle,
 } from "@/lib/gtag";
 
-// Lazy load Footer for better initial load performance
-const Footer = dynamic(() => import("@/components/Footer"), {
-  loading: () => (
-    <div
-      className="h-20 w-full animate-pulse bg-gray-100 dark:bg-dark-card"
-      aria-hidden="true"
-    />
-  ),
-  ssr: true,
-});
-
-const spaceGrotesk = Space_Grotesk({
-  weight: "700",
-  display: "swap",
-  subsets: ["latin"],
-});
-
 const fetchOptions = {
   method: "POST",
   headers: { "Content-Type": "application/json" },
 };
+
+async function parseErrorMessage(
+  response: Response,
+  fallback: string,
+): Promise<string> {
+  try {
+    const data = await response.json();
+    if (typeof data?.error === "string" && data.error.trim()) {
+      return data.error;
+    }
+    if (typeof data?.error?.message === "string" && data.error.message.trim()) {
+      return data.error.message;
+    }
+  } catch {
+    // Non-JSON error body (e.g. HTML 502/504)
+  }
+  return fallback;
+}
 
 export default function Home(): JSX.Element {
   const { t, locale } = useTranslation();
@@ -78,6 +70,10 @@ export default function Home(): JSX.Element {
   const [speechSupported, setSpeechSupported] = useState<boolean>(false);
   const [seoKeywords, setSeoKeywords] = useState<string[]>([]);
   const shareMenuRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const titlesAbortRef = useRef<AbortController | null>(null);
+  const abstractAbortRef = useRef<AbortController | null>(null);
+  const hasGeneratedRef = useRef<boolean>(false);
 
   // Dismiss the share menu on outside click / Escape
   useDismiss(shareMenuRef, showShareMenu !== null, () =>
@@ -94,7 +90,7 @@ export default function Home(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady]);
 
-  // Check for speech recognition support on mount
+  // Check for speech recognition support on mount & clean up on unmount
   useEffect(() => {
     if (typeof window !== "undefined") {
       const SpeechRecognition =
@@ -102,41 +98,78 @@ export default function Home(): JSX.Element {
         (window as any).webkitSpeechRecognition;
       setSpeechSupported(!!SpeechRecognition);
     }
+    return () => {
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // Ignore cleanup errors
+      }
+      titlesAbortRef.current?.abort();
+      abstractAbortRef.current?.abort();
+    };
   }, []);
 
-  // Load recent searches from localStorage on mount
+  // Load recent searches from localStorage on mount safely
   useEffect(() => {
-    const saved = localStorage.getItem("recentSearches");
-    if (saved) {
-      setRecentSearches(JSON.parse(saved));
+    try {
+      const saved = localStorage.getItem("recentSearches");
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          setRecentSearches(
+            parsed.filter((item): item is string => typeof item === "string"),
+          );
+        }
+      }
+    } catch {
+      // Corrupted localStorage entry - reset cleanly
+      try {
+        localStorage.removeItem("recentSearches");
+      } catch {
+        // Ignore restricted storage errors
+      }
     }
   }, []);
 
   // Save search to recent searches
   const saveSearch = (query: string) => {
-    const updated = [query, ...recentSearches.filter((s) => s !== query)].slice(
-      0,
-      5,
-    );
-    setRecentSearches(updated);
-    localStorage.setItem("recentSearches", JSON.stringify(updated));
+    setRecentSearches((prev) => {
+      const updated = [query, ...prev.filter((s) => s !== query)].slice(0, 5);
+      try {
+        localStorage.setItem("recentSearches", JSON.stringify(updated));
+      } catch {
+        // Ignore storage quota/privacy mode errors
+      }
+      return updated;
+    });
+  };
+
+  const copyToClipboard = async (value: string, successMessage: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(successMessage);
+      return true;
+    } catch {
+      toast.error("Failed to copy to clipboard");
+      return false;
+    }
   };
 
   const shareOnTwitter = (title: string) => {
     trackShareTitle("twitter", title);
-    const text = `Check out this article idea: "${title}" - Generated by Article Idea Generator`;
+    const shareText = `Check out this article idea: "${title}" - Generated by Article Idea Generator`;
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
-      text,
-    )}&url=${encodeURIComponent("https://articleideagenerator.com")}`;
-    window.open(url, "_blank");
+      shareText,
+    )}&url=${encodeURIComponent("https://www.articleideagenerator.com")}`;
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const shareOnLinkedIn = (title: string) => {
     trackShareTitle("linkedin", title);
     const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
-      "https://articleideagenerator.com",
+      "https://www.articleideagenerator.com",
     )}`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const startVoiceInput = () => {
@@ -147,10 +180,17 @@ export default function Home(): JSX.Element {
 
     trackVoiceInputUsed();
 
+    try {
+      recognitionRef.current?.abort();
+    } catch {
+      // Ignore prior recognition abort error
+    }
+
     const SpeechRecognition =
       (window as any).SpeechRecognition ||
       (window as any).webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
 
     recognition.lang = "en-US";
     recognition.interimResults = false;
@@ -162,13 +202,16 @@ export default function Home(): JSX.Element {
     };
 
     recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setText(transcript);
-      toast.success(t("success.voiceCaptured"));
+      const transcript = event?.results?.[0]?.[0]?.transcript;
+      if (typeof transcript === "string" && transcript.trim()) {
+        setText(transcript);
+        toast.success(t("success.voiceCaptured"));
+      }
     };
 
     recognition.onerror = (event: any) => {
       setIsListening(false);
+      if (event.error === "aborted") return;
       if (event.error === "no-speech") {
         toast.error(t("errors.noSpeech"));
       } else if (event.error === "not-allowed") {
@@ -184,7 +227,7 @@ export default function Home(): JSX.Element {
 
     try {
       recognition.start();
-    } catch (error) {
+    } catch {
       setIsListening(false);
       toast.error(t("errors.couldNotStart"));
     }
@@ -195,24 +238,32 @@ export default function Home(): JSX.Element {
       toast.error(t("errors.enterTopic"));
       return;
     }
+
+    titlesAbortRef.current?.abort();
+    const controller = new AbortController();
+    titlesAbortRef.current = controller;
+
+    hasGeneratedRef.current = true;
     setGeneratedTitles("");
     setAbstract("");
+    setSelectedTitle("");
     setSeoKeywords([]);
     setLoading(true);
-    saveSearch(text); // Save to recent searches
-    trackGenerateTitles(text, seoEnabled);
+    saveSearch(text.trim());
+    trackGenerateTitles(text.trim(), seoEnabled);
     // Keep the searched topic in the URL (matches the SearchAction JSON-LD)
     router.replace(
-      { pathname: router.pathname, query: { ...router.query, topic: text } },
+      {
+        pathname: router.pathname,
+        query: { ...router.query, topic: text.trim() },
+      },
       undefined,
       { shallow: true },
     );
 
-    const systemMessage = `You are an expert content strategist and SEO specialist. Generate compelling, clear, and engaging article titles that capture reader attention while accurately representing the topic. You also identify the most important SEO keywords for the given topic.`;
-
     const prompt = seoEnabled
-      ? `Generate exactly 4 SEO-optimized article titles for the topic: "${text}". 
-         
+      ? `Generate exactly 4 SEO-optimized article titles for the topic: "${text.trim()}".
+
 Requirements:
 - Each title should be attention-grabbing and click-worthy
 - Include relevant keywords naturally
@@ -231,7 +282,7 @@ TITLES:
 4. [Fourth title]
 
 KEYWORDS: keyword1, keyword2, keyword3, keyword4`
-      : `Generate exactly 4 professional article titles for the topic: "${text}".
+      : `Generate exactly 4 professional article titles for the topic: "${text.trim()}".
 
 Requirements:
 - Clear and informative titles
@@ -254,17 +305,24 @@ KEYWORDS: keyword1, keyword2, keyword3, keyword4`;
     try {
       const response = await fetch("/api/generate", {
         ...fetchOptions,
-        body: JSON.stringify({ prompt, systemMessage }),
+        signal: controller.signal,
+        body: JSON.stringify({ prompt }),
       });
-      const data = await response.json();
 
-      if (!response.ok || !data.choices || !data.choices[0]) {
-        throw new Error(
-          data.error?.message || "Failed to generate article titles",
+      if (!response.ok) {
+        const message = await parseErrorMessage(
+          response,
+          t("errors.failedGenerate"),
         );
+        throw new Error(message);
       }
 
-      const responseContent = data.choices[0].message.content;
+      const data = await response.json();
+      if (!data.choices || !data.choices[0]?.message?.content) {
+        throw new Error(t("errors.failedGenerate"));
+      }
+
+      const responseContent: string = data.choices[0].message.content;
 
       // Parse the response to extract titles and keywords
       const keywordsMatch = responseContent.match(/KEYWORDS:\s*(.+)/i);
@@ -284,32 +342,42 @@ KEYWORDS: keyword1, keyword2, keyword3, keyword4`;
       if (titlesMatch) {
         setGeneratedTitles(titlesMatch[1].trim());
       } else {
-        // Fallback: if format doesn't match, use original content without keywords line
         setGeneratedTitles(responseContent.replace(/KEYWORDS:.+/i, "").trim());
       }
     } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
       console.error("Generation error:", error);
-      toast.error(t("errors.failedGenerate"));
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : t("errors.failedGenerate"),
+      );
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   const generateAbstractForArticles = async (title: string): Promise<void> => {
-    if (!title) {
+    if (!title.trim()) {
       toast.error(t("errors.generateFirst"));
       return;
     }
 
+    abstractAbortRef.current?.abort();
+    const controller = new AbortController();
+    abstractAbortRef.current = controller;
+
+    // Clear prior abstract so an error never leaves a stale abstract under the new title
+    setAbstract("");
     setSelectedTitle(title);
     trackGenerateAbstract(title);
-
-    const systemMessage = `You are a seasoned writer with 15 years of experience. Write naturally and conversationally, avoiding corporate jargon and AI-sounding language. Be direct and human.`;
 
     const prompt = `Write a compelling abstract for: "${title}"
 
 STRICT RULES - DO NOT USE these overused AI phrases:
-❌ "delve into", "landscape", "realm", "navigating", "pivotal", "robust", "comprehensive", "harness", "leverage", "unlock", "embark", "journey", "dive deep", "it's important to note", "revolutionize", "game-changer", "cutting-edge", "seamless", "empower", "transform", "unveil", "uncover", "探索" (explore)
+❌ "delve into", "landscape", "realm", "navigating", "pivotal", "robust", "comprehensive", "harness", "leverage", "unlock", "embark", "journey", "dive deep", "it's important to note", "revolutionize", "game-changer", "cutting-edge", "seamless", "empower", "transform", "unveil", "uncover"
 
 ❌ NO meta phrases like: "This article explores", "We will discuss", "This piece examines", "In this post"
 
@@ -329,31 +397,43 @@ Format: Just the abstract text, nothing else.`;
     try {
       const response = await fetch("/api/generate", {
         ...fetchOptions,
-        body: JSON.stringify({ prompt, systemMessage }),
+        signal: controller.signal,
+        body: JSON.stringify({ prompt }),
       });
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        const message = await parseErrorMessage(
+          response,
+          t("errors.failedAbstract"),
+        );
+        throw new Error(message);
       }
 
       const data = await response.json();
-
-      if (!data.choices || !data.choices[0]) {
-        throw new Error(data.error?.message || "Failed to generate abstract");
+      if (!data.choices || !data.choices[0]?.message?.content) {
+        throw new Error(t("errors.failedAbstract"));
       }
 
       setAbstract(data.choices[0].message.content);
       toast.success(t("success.abstractGenerated"));
     } catch (error) {
-      toast.error(t("errors.failedAbstract"));
+      if (error instanceof Error && error.name === "AbortError") return;
+      toast.error(
+        error instanceof Error && error.message
+          ? error.message
+          : t("errors.failedAbstract"),
+      );
       console.error("Error generating abstract:", error);
     } finally {
-      setAbstractLoading(false);
+      if (!controller.signal.aborted) {
+        setAbstractLoading(false);
+      }
     }
   };
 
+  // Only re-generate on SEO toggle when titles have already been generated
   useEffect(() => {
-    if (text && seoEnabled !== undefined) {
+    if (hasGeneratedRef.current && text.trim()) {
       generateArticleTitle();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -373,8 +453,61 @@ Format: Just the abstract text, nothing else.`;
           name="keywords"
           content="article idea generator, idea generator, topic generator, blog topic generator, blog ideas generator, article ideas, content ideas generator, writing topic generator, random topic generator, blog content idea generator, article topic generator"
         />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.ico" />
+        <meta name="author" content="Article Idea Generator" />
+        <meta
+          name="robots"
+          content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+        />
+        <link rel="canonical" href="https://www.articleideagenerator.com" />
+        <link
+          rel="alternate"
+          hrefLang="en"
+          href="https://www.articleideagenerator.com"
+        />
+        <link
+          rel="alternate"
+          hrefLang="x-default"
+          href="https://www.articleideagenerator.com"
+        />
+
+        {/* Open Graph */}
+        <meta property="og:site_name" content="Article Idea Generator" />
+        <meta property="og:url" content="https://www.articleideagenerator.com" />
+        <meta property="og:type" content="website" />
+        <meta
+          property="og:title"
+          content="Article Idea Generator - Free Blog Topic & Content Ideas Generator"
+        />
+        <meta
+          property="og:description"
+          content="Free AI-powered idea generator for articles, blog topics & content ideas. Generate 5 engaging titles instantly. Best topic generator for writers, bloggers & content creators."
+        />
+        <meta
+          property="og:image"
+          content="https://www.articleideagenerator.com/og-image.png"
+        />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta
+          property="og:image:alt"
+          content="Article Idea Generator - AI-Powered Title Generation"
+        />
+        <meta property="og:locale" content="en_US" />
+
+        {/* Twitter Card */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta
+          name="twitter:title"
+          content="Article Idea Generator - Free AI Title Generator"
+        />
+        <meta
+          name="twitter:description"
+          content="Free AI-powered article title generator that creates SEO-optimized, engaging titles instantly. Beat writer's block with AI."
+        />
+        <meta
+          name="twitter:image"
+          content="https://www.articleideagenerator.com/og-image.png"
+        />
 
         {/* Structured Data - JSON-LD */}
         <script
@@ -385,7 +518,7 @@ Format: Just the abstract text, nothing else.`;
               "@graph": [
                 {
                   "@type": "WebApplication",
-                  "@id": "https://articleideagenerator.com/#app",
+                  "@id": "https://www.articleideagenerator.com/#app",
                   name: "Article Idea Generator",
                   alternateName: [
                     "Blog Topic Generator",
@@ -402,11 +535,11 @@ Format: Just the abstract text, nothing else.`;
                   },
                   description:
                     "Free AI-powered idea generator for articles, blog topics & content ideas. Generate 5 engaging titles instantly. Best topic generator for writers and bloggers.",
-                  url: "https://articleideagenerator.com",
+                  url: "https://www.articleideagenerator.com",
                   author: {
                     "@type": "Organization",
                     name: "Article Idea Generator",
-                    url: "https://articleideagenerator.com",
+                    url: "https://www.articleideagenerator.com",
                   },
                   featureList: [
                     "AI-powered idea generator",
@@ -422,7 +555,7 @@ Format: Just the abstract text, nothing else.`;
                 },
                 {
                   "@type": "HowTo",
-                  "@id": "https://articleideagenerator.com/#howto",
+                  "@id": "https://www.articleideagenerator.com/#howto",
                   name: "How to Generate Article Ideas with AI",
                   description:
                     "Learn how to use the Article Idea Generator to create SEO-optimized article titles in seconds.",
@@ -456,8 +589,8 @@ Format: Just the abstract text, nothing else.`;
                 },
                 {
                   "@type": "WebSite",
-                  "@id": "https://articleideagenerator.com/#website",
-                  url: "https://articleideagenerator.com",
+                  "@id": "https://www.articleideagenerator.com/#website",
+                  url: "https://www.articleideagenerator.com",
                   name: "Article Idea Generator",
                   alternateName: "Blog Topic Generator",
                   description:
@@ -467,7 +600,7 @@ Format: Just the abstract text, nothing else.`;
                     target: {
                       "@type": "EntryPoint",
                       urlTemplate:
-                        "https://articleideagenerator.com/?topic={search_term_string}",
+                        "https://www.articleideagenerator.com/?topic={search_term_string}",
                     },
                     "query-input": "required name=search_term_string",
                   },
@@ -485,7 +618,7 @@ Format: Just the abstract text, nothing else.`;
         className="flex flex-col items-center pt-8 sm:pt-14 w-full px-4 lg:px-0 max-w-screen-md flex-grow pb-8"
       >
         <h1
-          className={`${spaceGrotesk.className} text-2xl font-bold text-gray-900 dark:text-zinc-300 leading-tight mb-2 text-center sm:text-4xl lg:text-5xl xl:text-6xl`}
+          className="font-display text-2xl font-bold text-gray-900 dark:text-zinc-300 leading-tight mb-2 text-center sm:text-4xl lg:text-5xl xl:text-6xl"
         >
           {t("home.title")}
         </h1>
@@ -632,11 +765,6 @@ Format: Just the abstract text, nothing else.`;
           )}
         </div>
 
-        <Toaster
-          position="bottom-center"
-          reverseOrder={false}
-          toastOptions={{ duration: 3000 }}
-        />
         <div className="h-px max-w-screen-md w-full border-b dark:border-dark-border"></div>
 
         <ResizablePanel>
@@ -690,8 +818,10 @@ Format: Just the abstract text, nothing else.`;
                           <button
                             key={idx}
                             onClick={() => {
-                              navigator.clipboard.writeText(keyword);
-                              toast.success(t("success.keywordCopied"));
+                              copyToClipboard(
+                                keyword,
+                                t("success.keywordCopied"),
+                              );
                             }}
                             className="px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs bg-white dark:bg-dark-card hover:bg-gray-100 dark:hover:bg-zinc-700 border border-zinc-300 dark:border-dark-border rounded-full transition text-zinc-700 dark:text-zinc-300 font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-violet-500 active:scale-95"
                             title={t("home.clickToCopyKeyword")}
@@ -705,71 +835,92 @@ Format: Just the abstract text, nothing else.`;
                   <p className="text-xs text-center font-bold text-gray-400">
                     {t("home.copyHint")}
                   </p>
-                  {generatedTitles.split("\n").map((title, index) => {
-                    const cleanTitle = title
-                      .replace(/"/g, "")
-                      .replace(/^\d+\.\s*/, "");
-                    const charCount = cleanTitle.length;
-                    const isOptimalLength = charCount >= 50 && charCount <= 60;
+                  {(() => {
+                    const parsedTitles = generatedTitles
+                      .split("\n")
+                      .map((line) =>
+                        line
+                          .trim()
+                          .replace(/"/g, "")
+                          .replace(/^\d+\.\s*/, "")
+                          .trim(),
+                      )
+                      .filter(Boolean);
 
-                    return (
-                      <div className="flex flex-col gap-2" key={index}>
-                        <div className="w-full bg-zinc-100 dark:bg-darkOffset dark:text-gray-100 rounded-md p-3 hover:bg-gray-100 dark:hover:bg-zinc-800 transition border-zinc-200 border dark:border-dark-border">
-                          <div className="flex justify-between items-start gap-3">
-                            <button
-                              type="button"
-                              className="flex-grow cursor-copy text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                              onClick={() => {
-                                navigator.clipboard.writeText(cleanTitle);
-                                trackCopyTitle(cleanTitle);
-                                toast.success(t("success.copied"));
-                              }}
-                              aria-label={`Copy title: ${cleanTitle}`}
-                            >
-                              <span className="block text-zinc-800 dark:text-zinc-300 font-bold break-words mb-2">
-                                {cleanTitle}
-                              </span>
-                              <span className="flex items-center gap-2 text-xs">
-                                <span
-                                  className={`${
-                                    isOptimalLength
-                                      ? "text-green-600 dark:text-green-400"
-                                      : "text-gray-500 dark:text-gray-400"
-                                  }`}
-                                >
-                                  {charCount} {t("home.characters")}{" "}
-                                  {isOptimalLength &&
-                                    `✓ ${t("home.optimalSeo")}`}
-                                </span>
-                              </span>
-                            </button>
-                            <div className="flex gap-1 flex-shrink-0">
-                              <div
-                                className="relative"
-                                ref={
-                                  showShareMenu === index
-                                    ? shareMenuRef
-                                    : undefined
-                                }
+                    return parsedTitles.map((cleanTitle, index) => {
+                      const charCount = cleanTitle.length;
+                      const isOptimalLength =
+                        charCount >= 50 && charCount <= 60;
+                      const isLastCard =
+                        parsedTitles.length > 1 &&
+                        index === parsedTitles.length - 1;
+
+                      return (
+                        <div className="flex flex-col gap-2" key={index}>
+                          <div className="w-full bg-zinc-100 dark:bg-darkOffset dark:text-gray-100 rounded-md p-3 hover:bg-gray-100 dark:hover:bg-zinc-800 transition border-zinc-200 border dark:border-dark-border">
+                            <div className="flex justify-between items-start gap-3">
+                              <button
+                                type="button"
+                                className="flex-grow cursor-copy text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                                onClick={async () => {
+                                  const ok = await copyToClipboard(
+                                    cleanTitle,
+                                    t("success.copied"),
+                                  );
+                                  if (ok) trackCopyTitle(cleanTitle);
+                                }}
+                                aria-label={`Copy title: ${cleanTitle}`}
                               >
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setShowShareMenu(
-                                      showShareMenu === index ? null : index,
-                                    );
-                                  }}
-                                  className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 rounded-md transition"
-                                  aria-label="Share title"
-                                  aria-expanded={showShareMenu === index}
+                                <span className="block text-zinc-800 dark:text-zinc-300 font-bold break-words mb-2">
+                                  {cleanTitle}
+                                </span>
+                                <span className="flex items-center gap-2 text-xs">
+                                  <span
+                                    className={`${
+                                      isOptimalLength
+                                        ? "text-green-600 dark:text-green-400"
+                                        : "text-gray-500 dark:text-gray-400"
+                                    }`}
+                                  >
+                                    {charCount} {t("home.characters")}{" "}
+                                    {isOptimalLength &&
+                                      `✓ ${t("home.optimalSeo")}`}
+                                  </span>
+                                </span>
+                              </button>
+                              <div className="flex gap-1 flex-shrink-0">
+                                <div
+                                  className="relative"
+                                  ref={
+                                    showShareMenu === index
+                                      ? shareMenuRef
+                                      : undefined
+                                  }
                                 >
-                                  <ShareIcon
-                                    className="h-5 w-5 text-accent-500 dark:text-gray-100"
-                                    aria-hidden="true"
-                                  />
-                                </button>
-                                {showShareMenu === index && (
-                                  <div className="absolute right-0 mt-1 bg-white dark:bg-dark-card rounded-md shadow-lg border border-zinc-200 dark:border-dark-border z-10 min-w-[120px] sm:min-w-[140px]">
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setShowShareMenu(
+                                        showShareMenu === index ? null : index,
+                                      );
+                                    }}
+                                    className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 rounded-md transition"
+                                    aria-label="Share title"
+                                    aria-expanded={showShareMenu === index}
+                                  >
+                                    <ShareIcon
+                                      className="h-5 w-5 text-accent-500 dark:text-gray-100"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                  {showShareMenu === index && (
+                                    <div
+                                      className={`absolute right-0 bg-white dark:bg-dark-card rounded-md shadow-lg border border-zinc-200 dark:border-dark-border z-20 min-w-[120px] sm:min-w-[140px] ${
+                                        isLastCard
+                                          ? "bottom-full mb-1"
+                                          : "mt-1"
+                                      }`}
+                                    >
                                     <button
                                       onClick={() => {
                                         shareOnTwitter(cleanTitle);
@@ -825,8 +976,9 @@ Format: Just the abstract text, nothing else.`;
                           </div>
                         </div>
                       </div>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                 </>
               )}
 
@@ -865,7 +1017,7 @@ Format: Just the abstract text, nothing else.`;
         {!generatedTitles && !loading && (
           <section className="w-full max-w-screen-md mt-12 sm:mt-16 px-4">
             <h2
-              className={`text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-zinc-200 mb-6 text-center ${spaceGrotesk.className}`}
+              className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-zinc-200 mb-6 text-center font-display"
             >
               {t("howItWorks.title")}
             </h2>

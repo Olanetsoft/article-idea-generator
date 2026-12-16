@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 
 const CONSENT_KEY = "cookie-consent";
@@ -43,6 +42,7 @@ export function hasAnalyticsConsent(): boolean {
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [openedFromSettings, setOpenedFromSettings] = useState(false);
   const [preferences, setPreferences] =
     useState<ConsentPreferences>(DEFAULT_PREFERENCES);
   const bannerRef = useRef<HTMLDivElement>(null);
@@ -58,16 +58,29 @@ export default function CookieConsent() {
     }
   }, []);
 
-  // Move focus to the dialog when it appears so it is announced
+  // Allow Footer "Cookie Settings" button to open preferences directly without reloading
   useEffect(() => {
-    if (showBanner) {
-      bannerRef.current?.focus();
-    }
-  }, [showBanner]);
+    const handleOpenSettings = () => {
+      const existing = getConsentPreferences();
+      setPreferences(existing || DEFAULT_PREFERENCES);
+      setOpenedFromSettings(existing !== null);
+      setShowSettings(true);
+      setShowBanner(true);
+      requestAnimationFrame(() => bannerRef.current?.focus());
+    };
+
+    window.addEventListener("open-cookie-settings", handleOpenSettings);
+    return () =>
+      window.removeEventListener("open-cookie-settings", handleOpenSettings);
+  }, []);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
-      if (showSettings) {
+      if (showSettings && openedFromSettings) {
+        setShowBanner(false);
+        setShowSettings(false);
+        setOpenedFromSettings(false);
+      } else if (showSettings) {
         // Escape from settings goes back to the simple banner view
         setShowSettings(false);
       } else {
@@ -79,9 +92,14 @@ export default function CookieConsent() {
 
   const savePreferences = (prefs: ConsentPreferences) => {
     const previous = getConsentPreferences();
-    localStorage.setItem(CONSENT_KEY, JSON.stringify(prefs));
+    try {
+      localStorage.setItem(CONSENT_KEY, JSON.stringify(prefs));
+    } catch {
+      // Restricted storage: still dismiss banner for this session
+    }
     setShowBanner(false);
     setShowSettings(false);
+    setOpenedFromSettings(false);
     // Dispatch event so other components can react (e.g. _app enables
     // analytics on grant without needing a reload)
     window.dispatchEvent(new CustomEvent("consent-updated", { detail: prefs }));
@@ -116,23 +134,18 @@ export default function CookieConsent() {
     savePreferences(preferences);
   };
 
+  if (!showBanner) return null;
+
   return (
-    <AnimatePresence>
-      {showBanner && (
-        <motion.div
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-0 left-0 right-0 z-50 p-4"
-        >
-        <div
-          ref={bannerRef}
-          role="dialog"
-          aria-label="Cookie consent"
-          tabIndex={-1}
-          onKeyDown={handleKeyDown}
-          className="max-w-4xl mx-auto bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-xl shadow-2xl overflow-hidden focus:outline-none"
-        >
+    <div className="fixed bottom-0 left-0 right-0 z-50 p-4 transition-all duration-200">
+      <div
+        ref={bannerRef}
+        role="dialog"
+        aria-label="Cookie consent"
+        tabIndex={-1}
+        onKeyDown={handleKeyDown}
+        className="max-w-4xl mx-auto bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-xl shadow-2xl overflow-hidden focus:outline-none"
+      >
           {!showSettings ? (
             // Simple banner view
             <div className="p-4 sm:p-6">
@@ -295,10 +308,18 @@ export default function CookieConsent() {
               <div className="flex justify-end gap-2 mt-6">
                 <button
                   type="button"
-                  onClick={() => setShowSettings(false)}
+                  onClick={() => {
+                    if (openedFromSettings) {
+                      setShowBanner(false);
+                      setShowSettings(false);
+                      setOpenedFromSettings(false);
+                    } else {
+                      setShowSettings(false);
+                    }
+                  }}
                   className="px-4 py-2.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-dark-hover rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                 >
-                  Back
+                  {openedFromSettings ? "Cancel" : "Back"}
                 </button>
                 <button
                   type="button"
@@ -310,9 +331,7 @@ export default function CookieConsent() {
               </div>
             </div>
           )}
-        </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

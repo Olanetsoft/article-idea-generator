@@ -22,6 +22,8 @@ import {
   getInitialsFromName,
   hasColorSupport,
   hasStrokeSupport,
+  saveSignedPdf,
+  type PlacedElement,
   type ToolType,
 } from "@/lib/pdf-signer";
 import {
@@ -245,22 +247,6 @@ const FeatureIcon = ({
 // ============================================================================
 // Types
 // ============================================================================
-
-interface PlacedElement {
-  id: string;
-  type: ToolType;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  page: number;
-  content: string;
-  color?: string;
-  fontSize?: number;
-  fontFamily?: string;
-  strokeWidth?: number;
-  rotation?: number;
-}
 
 interface SavedSignature {
   id: string;
@@ -591,12 +577,14 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
           >
             Cancel
           </button>
-          <button
-            onClick={handleSave}
-            className="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors"
-          >
-            Create Signature
-          </button>
+          {mode !== "upload" && (
+            <button
+              onClick={handleSave}
+              className="px-4 py-2 bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors"
+            >
+              Create Signature
+            </button>
+          )}
         </div>
       </div>
     </Modal>
@@ -917,8 +905,9 @@ const PDFViewer = ({
     if (!selectedTool || !containerRef.current) return;
 
     const rect = containerRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const safeZoom = zoom || 1;
+    const x = (e.clientX - rect.left) / safeZoom;
+    const y = (e.clientY - rect.top) / safeZoom;
 
     let content = "";
     let width = 100;
@@ -1057,25 +1046,20 @@ const PDFViewer = ({
 
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
       const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+      const safeZoom = zoom || 1;
 
-      const deltaX = clientX - dragState.startX;
-      const deltaY = clientY - dragState.startY;
+      const deltaX = (clientX - dragState.startX) / safeZoom;
+      const deltaY = (clientY - dragState.startY) / safeZoom;
 
-      const newX = Math.max(
-        0,
-        Math.min(canvasDimensions.width - 50, dragState.elementStartX + deltaX),
-      );
-      const newY = Math.max(
-        0,
-        Math.min(
-          canvasDimensions.height - 50,
-          dragState.elementStartY + deltaY,
-        ),
-      );
+      const maxX = Math.max(0, canvasDimensions.width / safeZoom - 20);
+      const maxY = Math.max(0, canvasDimensions.height / safeZoom - 20);
+
+      const newX = Math.max(0, Math.min(maxX, dragState.elementStartX + deltaX));
+      const newY = Math.max(0, Math.min(maxY, dragState.elementStartY + deltaY));
 
       onUpdateElement(dragState.elementId, { x: newX, y: newY });
     },
-    [dragState, canvasDimensions, onUpdateElement],
+    [dragState, canvasDimensions, zoom, onUpdateElement],
   );
 
   const handleDragEnd = useCallback(() => {
@@ -1123,9 +1107,10 @@ const PDFViewer = ({
 
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
       const clientY = "touches" in e ? e.touches[0].clientY : e.clientY;
+      const safeZoom = zoom || 1;
 
-      const deltaX = clientX - resizeState.startX;
-      const deltaY = clientY - resizeState.startY;
+      const deltaX = (clientX - resizeState.startX) / safeZoom;
+      const deltaY = (clientY - resizeState.startY) / safeZoom;
 
       let newWidth = resizeState.startWidth;
       let newHeight = resizeState.startHeight;
@@ -1184,7 +1169,7 @@ const PDFViewer = ({
         y: newY,
       });
     },
-    [resizeState, onUpdateElement],
+    [resizeState, zoom, onUpdateElement],
   );
 
   const handleResizeEnd = useCallback(() => {
@@ -1330,10 +1315,10 @@ const PDFViewer = ({
                   : "hover:ring-2 hover:ring-violet-300 z-10"
               } ${dragState.isDragging && dragState.elementId === element.id ? "cursor-grabbing" : "cursor-grab"}`}
               style={{
-                left: element.x,
-                top: element.y,
-                width: element.width,
-                height: element.height,
+                left: element.x * zoom,
+                top: element.y * zoom,
+                width: element.width * zoom,
+                height: element.height * zoom,
               }}
               onMouseDown={(e) => handleDragStart(e, element.id)}
               onTouchStart={(e) => handleDragStart(e, element.id)}
@@ -1419,7 +1404,10 @@ const PDFViewer = ({
               )}
 
               {element.type === "initials" && (
-                <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-gray-900 pointer-events-none">
+                <div
+                  className="w-full h-full flex items-center justify-center font-bold text-gray-900 pointer-events-none"
+                  style={{ fontSize: (element.fontSize || 24) * zoom }}
+                >
                   {element.content}
                 </div>
               )}
@@ -1427,7 +1415,7 @@ const PDFViewer = ({
               {element.type === "fullname" && (
                 <div
                   className="w-full h-full flex items-center px-2 text-gray-900 font-medium pointer-events-none"
-                  style={{ fontSize: element.fontSize || 14 }}
+                  style={{ fontSize: (element.fontSize || 14) * zoom }}
                 >
                   {element.content}
                 </div>
@@ -1442,7 +1430,7 @@ const PDFViewer = ({
                   }
                   aria-label="Text element content"
                   className="w-full h-full px-2 text-gray-900 bg-transparent border-none focus:outline-none focus-visible:ring-1 focus-visible:ring-violet-500"
-                  style={{ fontSize: element.fontSize || 14 }}
+                  style={{ fontSize: (element.fontSize || 14) * zoom }}
                   onClick={(e) => e.stopPropagation()}
                   onMouseDown={(e) => e.stopPropagation()}
                 />
@@ -1451,14 +1439,21 @@ const PDFViewer = ({
               {element.type === "date" && (
                 <div
                   className="w-full h-full flex items-center px-2 text-gray-900 pointer-events-none"
-                  style={{ fontSize: element.fontSize || 14 }}
+                  style={{ fontSize: (element.fontSize || 14) * zoom }}
                 >
                   {element.content}
                 </div>
               )}
 
               {element.type === "checkbox" && (
-                <div className="w-full h-full flex items-center justify-center text-lg text-green-600 font-bold border-2 border-gray-400 rounded pointer-events-none">
+                <div
+                  className="w-full h-full flex items-center justify-center text-green-600 font-bold border-2 border-gray-400 rounded pointer-events-none"
+                  style={{
+                    fontSize:
+                      Math.max(12, Math.min(element.width, element.height) * 0.75) *
+                      zoom,
+                  }}
+                >
                   {element.content}
                 </div>
               )}
@@ -1476,7 +1471,7 @@ const PDFViewer = ({
                 <div
                   className="w-full h-full rounded-full pointer-events-none"
                   style={{
-                    border: `${element.strokeWidth || 2}px solid ${element.color || "#FF0000"}`,
+                    border: `${(element.strokeWidth || 2) * zoom}px solid ${element.color || "#FF0000"}`,
                   }}
                 />
               )}
@@ -1485,7 +1480,7 @@ const PDFViewer = ({
                 <div
                   className="w-full h-full pointer-events-none"
                   style={{
-                    border: `${element.strokeWidth || 2}px solid ${element.color || "#0000FF"}`,
+                    border: `${(element.strokeWidth || 2) * zoom}px solid ${element.color || "#0000FF"}`,
                   }}
                 />
               )}
@@ -1494,10 +1489,10 @@ const PDFViewer = ({
                 <div
                   className="w-full pointer-events-none"
                   style={{
-                    height: element.strokeWidth || 2,
+                    height: (element.strokeWidth || 2) * zoom,
                     backgroundColor: element.color || "#000000",
                     marginTop:
-                      (element.height - (element.strokeWidth || 2)) / 2,
+                      ((element.height - (element.strokeWidth || 2)) / 2) * zoom,
                   }}
                 />
               )}
@@ -1539,10 +1534,10 @@ const PDFViewer = ({
                 <div
                   className="w-full pointer-events-none"
                   style={{
-                    height: element.strokeWidth || 2,
+                    height: (element.strokeWidth || 2) * zoom,
                     backgroundColor: element.color || "#FF0000",
                     marginTop:
-                      (element.height - (element.strokeWidth || 2)) / 2,
+                      ((element.height - (element.strokeWidth || 2)) / 2) * zoom,
                   }}
                 />
               )}
@@ -1839,9 +1834,22 @@ export default function PDFSigner() {
     toast.success("Signature selected! Click on PDF to place it.");
   }, []);
 
+  // Cleanup blob URL on unmount
+  useEffect(() => {
+    return () => {
+      if (pdfUrlRef.current) {
+        URL.revokeObjectURL(pdfUrlRef.current);
+        pdfUrlRef.current = "";
+      }
+    };
+  }, []);
+
   // Handle file upload
   const handleFileUpload = useCallback(async (file: File) => {
-    if (file.type !== "application/pdf") {
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
       toast.error("Please upload a PDF file");
       return;
     }
@@ -1961,176 +1969,30 @@ export default function PDFSigner() {
 
     setIsProcessing(true);
     try {
-      const { PDFDocument, rgb } = await import("pdf-lib");
-
-      const existingPdfBytes = await pdfFile.arrayBuffer();
-      const pdfDoc = await PDFDocument.load(existingPdfBytes);
-      const pages = pdfDoc.getPages();
-
-      // Helper to parse color
-      const parseColor = (color: string) => {
-        if (color.startsWith("rgba")) {
-          const match = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-          if (match) {
-            return rgb(
-              parseInt(match[1]) / 255,
-              parseInt(match[2]) / 255,
-              parseInt(match[3]) / 255,
-            );
-          }
-        } else if (color.startsWith("#")) {
-          const hex = color.slice(1);
-          return rgb(
-            parseInt(hex.slice(0, 2), 16) / 255,
-            parseInt(hex.slice(2, 4), 16) / 255,
-            parseInt(hex.slice(4, 6), 16) / 255,
-          );
-        }
-        return rgb(0, 0, 0);
-      };
-
-      for (const element of elements) {
-        const page = pages[element.page - 1];
-        if (!page) continue;
-
-        const { width: pageWidth, height: pageHeight } = page.getSize();
-        const scaleX = pageWidth / (pageWidth * zoom);
-        const scaleY = pageHeight / (pageHeight * zoom);
-
-        const x = element.x * scaleX;
-        const y = pageHeight - (element.y + element.height) * scaleY;
-        const width = element.width * scaleX;
-        const height = element.height * scaleY;
-
-        if (
-          (element.type === "signature" || element.type === "image") &&
-          element.content.startsWith("data:")
-        ) {
-          const imageBytes = await fetch(element.content).then((r) =>
-            r.arrayBuffer(),
-          );
-          const isPng = element.content.includes("image/png");
-          const image = isPng
-            ? await pdfDoc.embedPng(imageBytes)
-            : await pdfDoc.embedJpg(imageBytes);
-          page.drawImage(image, {
-            x,
-            y,
-            width,
-            height,
-          });
-        } else if (element.type === "text" || element.type === "date") {
-          page.drawText(element.content, {
-            x,
-            y: y + height * 0.3,
-            size: (element.fontSize || 14) * scaleX,
-            color: rgb(0, 0, 0),
-          });
-        } else if (element.type === "checkbox") {
-          page.drawText("✓", {
-            x: x + 4,
-            y: y + 4,
-            size: 16 * scaleX,
-            color: rgb(0, 0.5, 0),
-          });
-        } else if (element.type === "highlight") {
-          page.drawRectangle({
-            x,
-            y,
-            width,
-            height,
-            color: parseColor(element.color || "rgba(255, 255, 0, 0.4)"),
-            opacity: 0.4,
-          });
-        } else if (element.type === "circle") {
-          const centerX = x + width / 2;
-          const centerY = y + height / 2;
-          const radiusX = width / 2;
-          const radiusY = height / 2;
-          page.drawEllipse({
-            x: centerX,
-            y: centerY,
-            xScale: radiusX,
-            yScale: radiusY,
-            borderColor: parseColor(element.color || "#FF0000"),
-            borderWidth: element.strokeWidth || 2,
-          });
-        } else if (element.type === "rectangle") {
-          page.drawRectangle({
-            x,
-            y,
-            width,
-            height,
-            borderColor: parseColor(element.color || "#0000FF"),
-            borderWidth: element.strokeWidth || 2,
-          });
-        } else if (
-          element.type === "line" ||
-          element.type === "strikethrough"
-        ) {
-          page.drawLine({
-            start: { x, y: y + height / 2 },
-            end: { x: x + width, y: y + height / 2 },
-            color: parseColor(element.color || "#000000"),
-            thickness: element.strokeWidth || 2,
-          });
-        } else if (element.type === "arrow") {
-          // Draw line
-          page.drawLine({
-            start: { x, y: y + height / 2 },
-            end: { x: x + width - 10, y: y + height / 2 },
-            color: parseColor(element.color || "#000000"),
-            thickness: element.strokeWidth || 2,
-          });
-          // Draw arrowhead (triangle)
-          const arrowSize = 10;
-          const endX = x + width;
-          const endY = y + height / 2;
-          page.drawLine({
-            start: { x: endX - arrowSize, y: endY + arrowSize / 2 },
-            end: { x: endX, y: endY },
-            color: parseColor(element.color || "#000000"),
-            thickness: element.strokeWidth || 2,
-          });
-          page.drawLine({
-            start: { x: endX - arrowSize, y: endY - arrowSize / 2 },
-            end: { x: endX, y: endY },
-            color: parseColor(element.color || "#000000"),
-            thickness: element.strokeWidth || 2,
-          });
-        } else if (element.type === "initials") {
-          page.drawText(element.content, {
-            x: x + 5,
-            y: y + height * 0.3,
-            size: 24 * scaleX,
-            color: rgb(0, 0, 0),
-          });
-        } else if (element.type === "fullname") {
-          page.drawText(element.content, {
-            x: x + 5,
-            y: y + height * 0.3,
-            size: (element.fontSize || 14) * scaleX,
-            color: rgb(0, 0, 0),
-          });
-        }
-      }
-
-      const pdfBytes = await pdfDoc.save();
+      const pdfBytes = await saveSignedPdf(pdfFile, elements);
       const blob = new Blob([pdfBytes], { type: "application/pdf" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `signed_${pdfFile.name}`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      // Delay revoking so Safari/Firefox can finish initiating the download
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
       toast.success("PDF downloaded successfully!");
-      trackToolUsage("pdf_signer", "download");
+      try {
+        trackToolUsage("pdf_signer", "download");
+      } catch {
+        // Never treat analytics errors as a PDF save failure
+      }
     } catch (error) {
       console.error("Error saving PDF:", error);
       toast.error("Failed to save PDF");
+    } finally {
+      setIsProcessing(false);
     }
-    setIsProcessing(false);
   };
 
   // Clear all

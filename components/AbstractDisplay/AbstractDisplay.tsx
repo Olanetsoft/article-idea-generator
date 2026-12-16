@@ -115,23 +115,23 @@ export default function AbstractDisplay({
     }`;
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(
       text,
-    )}&url=${encodeURIComponent("https://articleideagenerator.com")}`;
-    window.open(url, "_blank");
+    )}&url=${encodeURIComponent("https://www.articleideagenerator.com")}`;
+    window.open(url, "_blank", "noopener,noreferrer");
     setShowShareMenu(false);
   };
 
   const shareOnLinkedIn = () => {
     const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
-      "https://articleideagenerator.com",
+      "https://www.articleideagenerator.com",
     )}`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
     setShowShareMenu(false);
   };
 
   return (
-    <div className="w-full bg-white dark:bg-dark-card rounded-xl border border-zinc-200 dark:border-dark-border shadow-sm overflow-hidden">
+    <div className="w-full bg-white dark:bg-dark-card rounded-xl border border-zinc-200 dark:border-dark-border shadow-sm">
       {/* Header */}
-      <div className="px-3 sm:px-4 py-3 bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 border-b border-zinc-200 dark:border-dark-border">
+      <div className="px-3 sm:px-4 py-3 rounded-t-xl bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 border-b border-zinc-200 dark:border-dark-border">
         <div className="flex items-start justify-between gap-2 sm:gap-3">
           <div className="flex items-start gap-2 min-w-0 flex-1">
             <span
@@ -156,9 +156,9 @@ export default function AbstractDisplay({
             aria-expanded={isExpanded}
           >
             {isExpanded ? (
-              <ChevronUpIcon className="w-5 h-5 text-gray-500" />
+              <ChevronUpIcon className="w-5 h-5 text-gray-500" aria-hidden="true" />
             ) : (
-              <ChevronDownIcon className="w-5 h-5 text-gray-500" />
+              <ChevronDownIcon className="w-5 h-5 text-gray-500" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -166,8 +166,10 @@ export default function AbstractDisplay({
 
       {/* Content */}
       <div
-        className={`transition-[max-height,opacity] duration-300 ease-in-out overflow-hidden ${
-          isExpanded ? "max-h-[800px] opacity-100" : "max-h-0 opacity-0"
+        className={`transition-[max-height,opacity] duration-300 ease-in-out ${
+          isExpanded
+            ? "max-h-[800px] opacity-100 overflow-visible"
+            : "max-h-0 opacity-0 overflow-hidden"
         }`}
       >
         <div className="p-3 sm:p-4 md:p-5 overflow-y-auto max-h-[400px]">
