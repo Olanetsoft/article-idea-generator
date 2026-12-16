@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { DashboardLayout } from "@/components";
 import { useAuth } from "@/contexts";
+import { useSavedWorkspace } from "@/hooks/useSavedWorkspace";
 
 interface DashboardStats {
   totalLinks: number;
@@ -25,6 +26,7 @@ interface DashboardStats {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { titles, abstracts, coverPresets, totalCount } = useSavedWorkspace();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -190,6 +192,34 @@ export default function DashboardPage() {
               }
               color="violet"
             />
+          </div>
+
+          {/* Saved Workspace Quick Summary */}
+          <div className="mb-8 p-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-1">
+                <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                  Saved Workspace
+                </h2>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 tabular-nums">
+                  {totalCount} saved
+                </span>
+              </div>
+              <p className="text-sm text-gray-600 dark:text-gray-400">
+                {titles.length} {titles.length === 1 ? "title" : "titles"} ·{" "}
+                {abstracts.length}{" "}
+                {abstracts.length === 1 ? "abstract" : "abstracts"} ·{" "}
+                {coverPresets.length}{" "}
+                {coverPresets.length === 1 ? "cover preset" : "cover presets"}
+              </p>
+            </div>
+            <Link
+              href="/dashboard/saved"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-violet-600 hover:bg-violet-700 text-white transition-colors shrink-0"
+            >
+              Open Saved Workspace
+              <span aria-hidden="true">→</span>
+            </Link>
           </div>
 
           {/* Top Performing Link */}

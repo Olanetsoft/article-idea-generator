@@ -10,9 +10,12 @@ import {
   ChevronUpIcon,
   PhotographIcon,
   DocumentTextIcon,
+  BookmarkIcon,
 } from "@heroicons/react/outline";
+import { BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/solid";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
+import { useSavedWorkspace } from "@/hooks/useSavedWorkspace";
 
 interface AbstractDisplayProps {
   abstract: string;
@@ -28,6 +31,7 @@ export default function AbstractDisplay({
   isRegenerating = false,
 }: AbstractDisplayProps) {
   const { t } = useTranslation();
+  const { isAbstractSaved, toggleSaveAbstract } = useSavedWorkspace();
   const [isExpanded, setIsExpanded] = useState(true);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const shareButtonRef = useRef<HTMLButtonElement>(null);
@@ -204,6 +208,38 @@ export default function AbstractDisplay({
         {/* Action Buttons */}
         <div className="px-3 sm:px-4 py-3 border-t border-zinc-200 dark:border-dark-border bg-zinc-50/50 dark:bg-dark-card/30">
           <div className="flex flex-wrap items-center gap-2">
+            {/* Save Abstract to Workspace */}
+            {(() => {
+              const saved = isAbstractSaved(title, cleanAbstract);
+              return (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nowSaved = toggleSaveAbstract(title, cleanAbstract);
+                    toast.success(
+                      nowSaved
+                        ? "Abstract saved to Workspace!"
+                        : "Removed from Saved Workspace",
+                    );
+                  }}
+                  aria-pressed={saved}
+                  aria-label={saved ? "Saved to workspace" : "Save abstract to workspace"}
+                  className={`flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium rounded-lg border transition-colors active:scale-95 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 ${
+                    saved
+                      ? "text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/30 border-violet-300 dark:border-violet-700"
+                      : "text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border-zinc-200 dark:border-dark-border hover:bg-zinc-50 dark:hover:bg-zinc-700"
+                  }`}
+                >
+                  {saved ? (
+                    <BookmarkSolidIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  ) : (
+                    <BookmarkIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">{saved ? "Saved" : "Save"}</span>
+                </button>
+              );
+            })()}
+
             {/* Copy Text */}
             <button
               onClick={handleCopyText}

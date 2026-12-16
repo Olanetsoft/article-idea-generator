@@ -137,6 +137,38 @@ const nextConfig = {
     defaultLocale: "en",
     localeDetection: false,
   },
+  webpack: (config, { webpack }) => {
+    // onnxruntime-web (used by @imgly/background-removal) emits pre-minified ESM
+    // (.min.*.mjs) files containing `import.meta`. Mark them as already minimized
+    // so Next.js 14's SWC/Terser minifier skips re-parsing them as classic scripts.
+    config.plugins.push({
+      apply(compiler) {
+        compiler.hooks.thisCompilation.tap(
+          "SkipPreminifiedOnnxAssets",
+          (compilation) => {
+            compilation.hooks.processAssets.tap(
+              {
+                name: "SkipPreminifiedOnnxAssets",
+                stage:
+                  webpack.Compilation.PROCESS_ASSETS_STAGE_PRE_PROCESS,
+              },
+              (assets) => {
+                for (const name of Object.keys(assets)) {
+                  if (/ort\..*\.min\.[^/]*\.mjs$/i.test(name)) {
+                    compilation.updateAsset(name, assets[name], (info) => ({
+                      ...info,
+                      minimized: true,
+                    }));
+                  }
+                }
+              },
+            );
+          },
+        );
+      },
+    });
+    return config;
+  },
   async headers() {
     return [
       {
