@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -222,6 +222,20 @@ export default function WordCounterPage(): JSX.Element {
   };
 
   const router = useRouter();
+  const appliedQueryRef = useRef<string | null>(null);
+
+  // Pre-fill and analyze text when arriving from another tool (e.g. AbstractDisplay)
+  useEffect(() => {
+    if (!router.isReady) return;
+    const rawText = router.query.text;
+    const queryText =
+      typeof rawText === "string" ? rawText.trim().slice(0, 5000) : "";
+    if (queryText && appliedQueryRef.current !== queryText) {
+      appliedQueryRef.current = queryText;
+      analyzeText(queryText);
+    }
+  }, [router.isReady, router.query.text, analyzeText]);
+
   const currentLocale = router.locale || router.defaultLocale || "en";
   const locales = router.locales || ["en"];
   const defaultLocale = router.defaultLocale || "en";

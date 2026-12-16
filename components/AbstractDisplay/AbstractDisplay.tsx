@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef } from "react";
+import Link from "next/link";
 import { toast } from "react-hot-toast";
 import {
   ClipboardCopyIcon,
@@ -7,6 +8,8 @@ import {
   RefreshIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  PhotographIcon,
+  DocumentTextIcon,
 } from "@heroicons/react/outline";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
@@ -251,6 +254,30 @@ export default function AbstractDisplay({
                 </div>
               )}
             </div>
+
+            {/* Create Cover Image Handoff */}
+            <Link
+              href={`/tools/cover-image-generator?title=${encodeURIComponent(
+                title.slice(0, 200),
+              )}`}
+              className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-violet-700 dark:text-violet-300 bg-violet-50 dark:bg-violet-900/25 border border-violet-200 dark:border-violet-800/70 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/45 transition-colors min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
+              aria-label="Create cover image with this title"
+            >
+              <PhotographIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Cover Image</span>
+            </Link>
+
+            {/* Analyze in Word Counter Handoff */}
+            <Link
+              href={`/tools/word-counter?text=${encodeURIComponent(
+                cleanAbstract.slice(0, 1500),
+              )}`}
+              className="flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0"
+              aria-label="Analyze abstract in Word Counter"
+            >
+              <DocumentTextIcon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Word Counter</span>
+            </Link>
 
             {/* Spacer for mobile - push regenerate to end */}
             <div className="flex-1 min-w-0" />

@@ -8,11 +8,38 @@ import {
   StarIcon,
   ChevronDownIcon,
 } from "@heroicons/react/solid";
-import { MenuIcon, XIcon } from "@heroicons/react/outline";
+import {
+  MenuIcon,
+  XIcon,
+  PhotographIcon,
+  DocumentTextIcon,
+  LinkIcon,
+  CodeIcon,
+  QrcodeIcon,
+  PencilIcon,
+  ScissorsIcon,
+  MenuAlt2Icon,
+  ArrowRightIcon,
+} from "@heroicons/react/outline";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
-import { tools } from "@/lib/tools-config";
+import { tools, TOOL_CATEGORY_LABELS } from "@/lib/tools-config";
+import type { ToolIcon } from "@/types";
 import { UserMenu, UserMenuMobile } from "@/components/UserMenu";
+
+const toolIconMap: Record<ToolIcon, typeof DocumentTextIcon> = {
+  photograph: PhotographIcon,
+  document: DocumentTextIcon,
+  link: LinkIcon,
+  code: CodeIcon,
+  qrcode: QrcodeIcon,
+  pencil: PencilIcon,
+  scissors: ScissorsIcon,
+  text: MenuAlt2Icon,
+  calculator: DocumentTextIcon,
+  chart: DocumentTextIcon,
+  clock: DocumentTextIcon,
+};
 
 export default function Header() {
   const { systemTheme, theme, setTheme } = useTheme();
@@ -219,43 +246,65 @@ export default function Header() {
                   />
                 </button>
 
-                {/* Dropdown Menu */}
+                {/* Dropdown Mega-Menu */}
                 {toolsDropdownOpen && (
                   <div
                     id="tools-dropdown-menu"
-                    className="absolute top-full left-0 mt-1 w-56 bg-white dark:bg-dark-card rounded-lg shadow-lg border border-gray-200 dark:border-dark-border py-2 z-50"
+                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[540px] max-w-[calc(100vw-2rem)] bg-white dark:bg-dark-card rounded-xl shadow-xl border border-gray-200 dark:border-dark-border p-3 z-50"
                   >
-                    <Link
-                      href="/tools"
-                      aria-current={
-                        router.pathname === "/tools" ? "page" : undefined
-                      }
-                      className="block px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
-                    >
-                      All Tools
-                    </Link>
-                    <div className="border-t border-gray-200 dark:border-dark-border my-1" />
-                    {availableTools.map((tool) => (
-                      <Link
-                        key={tool.id}
-                        href={tool.href}
-                        aria-current={
-                          router.pathname === tool.href ? "page" : undefined
-                        }
-                        className={`block px-4 py-2 text-sm transition-colors ${
-                          router.pathname === tool.href
-                            ? "text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30"
-                            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800"
-                        }`}
-                      >
-                        {t(tool.nameKey)}
-                      </Link>
-                    ))}
-                    {availableTools.length === 0 && (
-                      <span className="block px-4 py-2 text-sm text-gray-500 dark:text-gray-400 italic">
-                        Coming soon…
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {availableTools.map((tool) => {
+                        const Icon =
+                          toolIconMap[tool.icon] || DocumentTextIcon;
+                        const isCurrent = router.pathname === tool.href;
+                        return (
+                          <Link
+                            key={tool.id}
+                            href={tool.href}
+                            aria-current={isCurrent ? "page" : undefined}
+                            className={`group flex items-start gap-3 p-2.5 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                              isCurrent
+                                ? "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300"
+                                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                            }`}
+                          >
+                            <div
+                              className={`p-2 rounded-lg flex-shrink-0 ${
+                                isCurrent
+                                  ? "bg-violet-100 dark:bg-violet-900/50 text-violet-600 dark:text-violet-300"
+                                  : "bg-violet-50 dark:bg-violet-900/20 text-violet-600 dark:text-violet-400 group-hover:bg-violet-100 dark:group-hover:bg-violet-900/40"
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm font-semibold text-gray-900 dark:text-zinc-100 group-hover:text-violet-600 dark:group-hover:text-violet-400 truncate">
+                                {t(tool.nameKey)}
+                              </div>
+                              <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                {TOOL_CATEGORY_LABELS[tool.category]}
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mt-2 pt-2 border-t border-gray-200 dark:border-dark-border flex items-center justify-between px-2">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        100% free · Browser-powered tools
                       </span>
-                    )}
+                      <Link
+                        href="/tools"
+                        aria-current={
+                          router.pathname === "/tools" ? "page" : undefined
+                        }
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300"
+                      >
+                        Browse all {availableTools.length} tools
+                        <ArrowRightIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                 )}
               </div>

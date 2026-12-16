@@ -143,10 +143,24 @@ function StatBadge({ label, value, icon }: StatBadgeProps) {
 
 export default function TitleCasePage(): JSX.Element {
   const { t } = useTranslation();
+  const router = useRouter();
   const [text, setText] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const hasTrackedUsage = useRef(false);
+  const appliedQueryRef = useRef<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Pre-fill text when arriving from another tool (e.g. Article Idea Generator)
+  useEffect(() => {
+    if (!router.isReady) return;
+    const rawText = router.query.text;
+    const queryText =
+      typeof rawText === "string" ? rawText.trim().slice(0, 500) : "";
+    if (queryText && appliedQueryRef.current !== queryText) {
+      appliedQueryRef.current = queryText;
+      setText(queryText);
+    }
+  }, [router.isReady, router.query.text]);
 
   // Computed values
   const results = useMemo(() => convertAll(text), [text]);
@@ -260,7 +274,6 @@ export default function TitleCasePage(): JSX.Element {
   }, []);
 
   // Router & Locale
-  const router = useRouter();
   const currentLocale = router.locale || router.defaultLocale || "en";
   const locales = router.locales || ["en"];
   const defaultLocale = router.defaultLocale || "en";
