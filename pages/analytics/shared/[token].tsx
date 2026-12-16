@@ -591,7 +591,7 @@ function UTMList({
         <h3 className="font-medium text-gray-700 dark:text-gray-300 mb-2">
           {title}
         </h3>
-        <p className="text-sm text-gray-400 dark:text-gray-500">No data</p>
+        <p className="text-sm text-gray-600 dark:text-gray-400">No data</p>
       </div>
     );
   }
@@ -607,7 +607,7 @@ function UTMList({
             <span className="text-gray-600 dark:text-gray-400 truncate">
               {item.name}
             </span>
-            <span className="text-gray-400 dark:text-gray-500 tabular-nums">
+            <span className="text-gray-600 dark:text-gray-400 tabular-nums">
               {item.count.toLocaleString()}
             </span>
           </div>

@@ -4,8 +4,7 @@ import Head from "next/head";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { toast } from "react-hot-toast";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
 import { SITE_URL, SITE_NAME, LOCALE_MAP } from "@/lib/constants";
@@ -516,7 +515,32 @@ export default function BackgroundRemover() {
   const isProcessing = status === "loading" || status === "processing";
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-b from-white to-zinc-50 dark:from-dark-bg dark:to-dark-bg">
+    <ToolPageLayout
+      toolId="background-remover"
+      breadcrumbLabel={t("tools.backgroundRemover.name")}
+      title={t("tools.backgroundRemover.h1Title")}
+      subtitle={t("tools.backgroundRemover.subtitle")}
+      maxWidthClassName="max-w-6xl"
+      badge={
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
+          <SparklesIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("tools.backgroundRemover.badge")}
+        </div>
+      }
+      overlays={
+        <>
+          <canvas ref={canvasRef} className="hidden" />
+          <ConfirmDialog
+            isOpen={showResetConfirm}
+            onClose={() => setShowResetConfirm(false)}
+            onConfirm={handleReset}
+            title="Start over?"
+            message="This will discard the processed result and any background settings. You will need to process the image again."
+            confirmLabel="Start over"
+          />
+        </>
+      }
+    >
       <Head>
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
@@ -562,60 +586,7 @@ export default function BackgroundRemover() {
         />
       </Head>
 
-      <Header />
-      <canvas ref={canvasRef} className="hidden" />
-
-      <main
-        id="main-content"
-        className="flex-grow flex flex-col items-center px-4 py-8 sm:py-12"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-6xl mb-6 text-sm" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.backgroundRemover.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium mb-4">
-            <SparklesIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("tools.backgroundRemover.badge")}
-          </div>
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4 font-display"
-          >
-            {t("tools.backgroundRemover.h1Title")}
-          </h1>
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            {t("tools.backgroundRemover.subtitle")}
-          </p>
-        </motion.div>
-
+      <div className="flex flex-col items-center w-full">
         {/* Privacy Badge */}
         <motion.div
           initial={{ opacity: 0 }}
@@ -684,7 +655,7 @@ export default function BackgroundRemover() {
                   <span className="inline-block px-6 py-3 bg-violet-600 text-white font-medium rounded-xl hover:bg-violet-700 transition-colors">
                     {t("tools.backgroundRemover.selectFile")}
                   </span>
-                  <p className="text-sm text-gray-400 mt-4">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-4">
                     {t("tools.backgroundRemover.maxSize")}
                   </p>
                 </div>
@@ -728,7 +699,7 @@ export default function BackgroundRemover() {
                   style={{ width: `${progress.value}%` }}
                 />
               </div>
-              <p className="text-sm tabular-nums text-gray-400 mt-2">
+              <p className="text-sm tabular-nums text-gray-600 dark:text-gray-400 mt-2">
                 {Math.round(progress.value)}%
               </p>
             </motion.div>
@@ -1148,22 +1119,8 @@ export default function BackgroundRemover() {
               </div>
             </motion.section>
           )}
-
-          {/* Related Tools */}
-          <RelatedTools currentToolId="background-remover" />
         </div>
-
-        <ConfirmDialog
-          isOpen={showResetConfirm}
-          onClose={() => setShowResetConfirm(false)}
-          onConfirm={handleReset}
-          title="Start over?"
-          message="This will discard the processed result and any background settings. You will need to process the image again."
-          confirmLabel="Start over"
-        />
-      </main>
-
-      <Footer />
-    </div>
+      </div>
+    </ToolPageLayout>
   );
 }

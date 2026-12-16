@@ -3,13 +3,12 @@
 // Refactored with DRY principles and clean code architecture
 // ============================================================================
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { motion } from "framer-motion";
-import { Header, Footer } from "@/components";
-import { RelatedTools } from "@/components/tools";
+import { ToolPageLayout } from "@/components/tools";
 import Modal from "@/components/ui/Modal";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -28,7 +27,6 @@ import {
   SaveIcon,
   SparklesIcon,
   CollectionIcon,
-  PencilIcon,
 } from "@heroicons/react/outline";
 
 // Import constants and utilities
@@ -62,15 +60,11 @@ import {
   CardButton,
   LoadingSpinner,
   FeatureCard,
-  ElementToolbar,
   BackgroundControls,
 } from "@/components/cover-image";
 
-// Import advanced editor types
-import type {
-  BackgroundSettings,
-  ShapeElement,
-} from "@/lib/cover-image/editor-types";
+// Import background settings type
+import type { BackgroundSettings } from "@/lib/cover-image/editor-types";
 
 // ============================================================================
 // Constants
@@ -93,11 +87,6 @@ const TABS: { id: TabId; labelKey: string; icon: JSX.Element }[] = [
     id: "layout",
     labelKey: "tools.coverImage.tabLayout",
     icon: <TemplateIcon className="w-4 h-4" />,
-  },
-  {
-    id: "editor",
-    labelKey: "tools.coverImage.tabEditor",
-    icon: <PencilIcon className="w-4 h-4" />,
   },
   {
     id: "export",
@@ -306,7 +295,17 @@ function ContentTab({ hook, t }: TabContentProps): JSX.Element {
   );
 }
 
-function StyleTab({ hook, t }: TabContentProps): JSX.Element {
+interface StyleTabProps extends TabContentProps {
+  backgroundSettings: BackgroundSettings;
+  onBackgroundChange: (settings: BackgroundSettings) => void;
+}
+
+function StyleTab({
+  hook,
+  t,
+  backgroundSettings,
+  onBackgroundChange,
+}: StyleTabProps): JSX.Element {
   const { settings, updateSetting } = hook;
 
   return (
@@ -433,6 +432,15 @@ function StyleTab({ hook, t }: TabContentProps): JSX.Element {
         max={120}
         unit="px"
       />
+
+      {/* Custom Background Image & Filters */}
+      <div className="pt-4 border-t border-gray-200 dark:border-dark-border">
+        <FormLabel>Background Image &amp; Filters</FormLabel>
+        <BackgroundControls
+          settings={backgroundSettings}
+          onChange={onBackgroundChange}
+        />
+      </div>
     </>
   );
 }
@@ -489,88 +497,6 @@ function LayoutTab({ hook, t }: TabContentProps): JSX.Element {
         max={50}
         unit="px"
       />
-    </>
-  );
-}
-
-// Extended tab props for advanced editor features
-interface EditorTabProps extends TabContentProps {
-  backgroundSettings: BackgroundSettings;
-  onBackgroundChange: (settings: BackgroundSettings) => void;
-  onAddText: () => void;
-  onAddShape: (type: ShapeElement["shapeType"]) => void;
-  onAddBadge: (text: string, bgColor: string, textColor: string) => void;
-  onAddEmoji: (emoji: string) => void;
-  onAddImage: (src: string) => void;
-}
-
-function EditorTab({
-  hook,
-  t,
-  backgroundSettings,
-  onBackgroundChange,
-  onAddText,
-  onAddShape,
-  onAddBadge,
-  onAddEmoji,
-  onAddImage,
-}: EditorTabProps): JSX.Element {
-  return (
-    <>
-      {/* Advanced Mode Info Banner */}
-      <div className="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-xl mb-4">
-        <div className="flex items-start gap-3">
-          <div className="p-2 bg-amber-500/20 rounded-lg">
-            <SparklesIcon className="w-5 h-5 text-amber-500" aria-hidden="true" />
-          </div>
-          <div>
-            <h4 className="font-semibold text-gray-900 dark:text-white text-sm flex items-center gap-2">
-              Advanced Editor Mode
-              <span className="text-[10px] px-2 py-0.5 bg-amber-500/20 text-amber-700 dark:text-amber-400 rounded-full font-medium">
-                BETA
-              </span>
-            </h4>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-              <strong className="text-amber-600 dark:text-amber-400">
-                Background Image & Filters
-              </strong>{" "}
-              are fully functional below. Element tools (shapes, badges, emojis)
-              are coming soon with full drag & drop support.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Advanced Editor Section */}
-      <div className="space-y-4">
-        {/* Background Image Controls - This works! */}
-        <div>
-          <FormLabel>Background Image</FormLabel>
-          <BackgroundControls
-            settings={backgroundSettings}
-            onChange={onBackgroundChange}
-          />
-        </div>
-
-        {/* Element Toolbar - Coming Soon */}
-        <div className="opacity-50 pointer-events-none">
-          <div className="flex items-center justify-between mb-1">
-            <FormLabel>Add Elements</FormLabel>
-            <span className="text-[10px] px-2 py-0.5 bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-full">
-              Coming Soon
-            </span>
-          </div>
-          <ElementToolbar
-            onAddText={onAddText}
-            onAddShape={onAddShape}
-            onAddBadge={onAddBadge}
-            onAddEmoji={onAddEmoji}
-            onAddImage={onAddImage}
-            disabled
-          />
-        </div>
-
-      </div>
     </>
   );
 }
@@ -1074,18 +1000,6 @@ export default function CoverImageGeneratorPage(): JSX.Element {
     setBackgroundSettings,
   } = hook;
 
-  // Element handlers (no-op placeholders until the canvas editor ships;
-  // the element toolbar is rendered disabled)
-  const handleAddText = useCallback(() => {}, []);
-  const handleAddShape = useCallback((_type: ShapeElement["shapeType"]) => {},
-  []);
-  const handleAddBadge = useCallback(
-    (_text: string, _bgColor: string, _textColor: string) => {},
-    [],
-  );
-  const handleAddEmoji = useCallback((_emoji: string) => {}, []);
-  const handleAddImage = useCallback((_src: string) => {}, []);
-
   // SEO configuration
   const { locale: currentLocale, locales, defaultLocale } = router;
   const pageUrl =
@@ -1101,22 +1015,15 @@ export default function CoverImageGeneratorPage(): JSX.Element {
       case "content":
         return <ContentTab {...props} />;
       case "style":
-        return <StyleTab {...props} />;
-      case "layout":
-        return <LayoutTab {...props} />;
-      case "editor":
         return (
-          <EditorTab
+          <StyleTab
             {...props}
             backgroundSettings={backgroundSettings}
             onBackgroundChange={setBackgroundSettings}
-            onAddText={handleAddText}
-            onAddShape={handleAddShape}
-            onAddBadge={handleAddBadge}
-            onAddEmoji={handleAddEmoji}
-            onAddImage={handleAddImage}
           />
         );
+      case "layout":
+        return <LayoutTab {...props} />;
       case "export":
         return <ExportTab {...props} />;
       default:
@@ -1125,7 +1032,47 @@ export default function CoverImageGeneratorPage(): JSX.Element {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-br from-white to-gray-50 dark:from-dark-bg dark:to-darkOffset">
+    <ToolPageLayout
+      toolId="cover-image-generator"
+      breadcrumbLabel={t("tools.coverImage.name")}
+      title={t("tools.coverImage.title")}
+      subtitle={t("tools.coverImage.subtitle")}
+      maxWidthClassName="max-w-6xl"
+      badge={
+        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
+          <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
+          {t("tools.coverImage.badge")}
+        </div>
+      }
+      heroExtra={
+        <>
+          <button
+            type="button"
+            onClick={() => setShowTemplates(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
+          >
+            <SparklesIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
+            {t("tools.coverImage.quickTemplates")}
+          </button>
+          <button
+            type="button"
+            onClick={handleRandomize}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
+          >
+            <RefreshIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
+            {t("tools.coverImage.randomize")}
+          </button>
+        </>
+      }
+      overlays={
+        <TemplatesModal
+          show={showTemplates}
+          onClose={() => setShowTemplates(false)}
+          onApply={applyTemplate}
+          t={t}
+        />
+      }
+    >
       <Head>
         {/* Dev icons (only this tool uses them) */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
@@ -1244,15 +1191,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
                   name: "Can I upload a background image?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Yes! In the Editor tab, you can upload custom background images. Apply filters like blur, brightness, contrast, saturation, and opacity adjustments to create the perfect backdrop for your cover.",
-                  },
-                },
-                {
-                  "@type": "Question",
-                  name: "What is the Editor tab?",
-                  acceptedAnswer: {
-                    "@type": "Answer",
-                    text: "The Editor tab lets you upload a custom background image and fine-tune it with filters like blur, brightness, contrast, saturation, and a color overlay. Additional element tools (text layers, shapes, badges, and emojis) are planned for a future update.",
+                    text: "Yes! In the Style tab, you can upload custom background images and fine-tune them with blur, brightness, contrast, saturation, and color overlay controls.",
                   },
                 },
                 {
@@ -1325,90 +1264,8 @@ export default function CoverImageGeneratorPage(): JSX.Element {
         />
       </Head>
 
-      <Header />
-
-      <main
-        id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 max-w-7xl mx-auto"
-      >
-        {/* Breadcrumb */}
-        <nav className="w-full max-w-6xl mb-4" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-            <li>
-              <Link
-                href="/"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.home")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/tools"
-                className="hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
-              >
-                {t("header.tools")}
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-gray-900 dark:text-white font-medium">
-              {t("tools.coverImage.name")}
-            </li>
-          </ol>
-        </nav>
-
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center mb-6 sm:mb-8 w-full max-w-3xl"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium mb-4">
-            <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            {t("tools.coverImage.badge")}
-          </div>
-
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-3 sm:mb-4 font-display"
-          >
-            {t("tools.coverImage.title")}
-          </h1>
-
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            {t("tools.coverImage.subtitle")}
-          </p>
-
-          {/* Quick Actions */}
-          <div className="flex flex-wrap justify-center gap-2 mt-4">
-            <button
-              onClick={() => setShowTemplates(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
-            >
-              <SparklesIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
-              {t("tools.coverImage.quickTemplates")}
-            </button>
-            <button
-              onClick={handleRandomize}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
-            >
-              <RefreshIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
-              {t("tools.coverImage.randomize")}
-            </button>
-          </div>
-        </motion.div>
-
-        {/* Templates Modal */}
-        <TemplatesModal
-          show={showTemplates}
-          onClose={() => setShowTemplates(false)}
-          onApply={applyTemplate}
-          t={t}
-        />
-
         {/* Main Content Grid */}
-        <div className="w-full max-w-6xl">
+        <div className="w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Panel - Settings with Tabs */}
             <motion.div
@@ -1417,28 +1274,69 @@ export default function CoverImageGeneratorPage(): JSX.Element {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="bg-white dark:bg-dark-card rounded-2xl border border-gray-200 dark:border-dark-border shadow-sm"
             >
-              {/* Tabs */}
-              <div className="flex border-b border-gray-200 dark:border-dark-border overflow-x-auto">
-                {TABS.map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    aria-label={t(tab.labelKey)}
-                    aria-pressed={activeTab === tab.id}
-                    className={`flex-1 min-w-[80px] flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap ${
-                      activeTab === tab.id
-                        ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-900/10"
-                        : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                    }`}
-                  >
-                    <span aria-hidden="true">{tab.icon}</span>
-                    <span className="hidden sm:inline">{t(tab.labelKey)}</span>
-                  </button>
-                ))}
+              {/* WAI-ARIA Tabs */}
+              <div
+                role="tablist"
+                aria-label="Cover image settings"
+                className="flex border-b border-gray-200 dark:border-dark-border overflow-x-auto"
+              >
+                {TABS.map((tab, index) => {
+                  const isSelected = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      id={`cover-tab-${tab.id}`}
+                      role="tab"
+                      type="button"
+                      aria-selected={isSelected}
+                      aria-controls="cover-tabpanel"
+                      aria-label={t(tab.labelKey)}
+                      tabIndex={isSelected ? 0 : -1}
+                      onClick={() => setActiveTab(tab.id)}
+                      onKeyDown={(e) => {
+                        let nextIndex: number | null = null;
+                        if (e.key === "ArrowRight") {
+                          nextIndex = (index + 1) % TABS.length;
+                        } else if (e.key === "ArrowLeft") {
+                          nextIndex = (index - 1 + TABS.length) % TABS.length;
+                        } else if (e.key === "Home") {
+                          nextIndex = 0;
+                        } else if (e.key === "End") {
+                          nextIndex = TABS.length - 1;
+                        }
+                        if (nextIndex !== null) {
+                          e.preventDefault();
+                          const nextTab = TABS[nextIndex];
+                          setActiveTab(nextTab.id);
+                          document
+                            .getElementById(`cover-tab-${nextTab.id}`)
+                            ?.focus();
+                        }
+                      }}
+                      className={`flex-1 min-w-[80px] min-h-[44px] flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500 ${
+                        isSelected
+                          ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-900/10"
+                          : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
+                      }`}
+                    >
+                      <span aria-hidden="true">{tab.icon}</span>
+                      <span className="hidden sm:inline">
+                        {t(tab.labelKey)}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Tab Content */}
-              <div className="p-4 sm:p-6 space-y-5">{renderTabContent()}</div>
+              <div
+                id="cover-tabpanel"
+                role="tabpanel"
+                aria-labelledby={`cover-tab-${activeTab}`}
+                className="p-4 sm:p-6 space-y-5"
+              >
+                {renderTabContent()}
+              </div>
             </motion.div>
 
             {/* Right Panel - Preview */}
@@ -1505,11 +1403,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
                 },
                 {
                   q: "Can I upload a background image?",
-                  a: "Yes! In the Editor tab, you can upload custom background images and apply filters like blur, brightness, contrast, and saturation adjustments.",
-                },
-                {
-                  q: "What is the Editor tab?",
-                  a: "The Editor tab lets you upload a custom background image and fine-tune it with filters like blur, brightness, contrast, saturation, and a color overlay. Additional element tools (text layers, shapes, badges, and emojis) are planned for a future update.",
+                  a: "Yes! In the Style tab, you can upload custom background images and fine-tune them with blur, brightness, contrast, saturation, and color overlay controls.",
                 },
                 {
                   q: "Are my images saved?",
@@ -1554,13 +1448,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
               ))}
             </div>
           </motion.section>
-
-          {/* Related Tools */}
-          <RelatedTools currentToolId="cover-image-generator" />
         </div>
-      </main>
-
-      <Footer />
-    </div>
+    </ToolPageLayout>
   );
 }

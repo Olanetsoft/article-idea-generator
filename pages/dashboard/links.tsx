@@ -339,7 +339,7 @@ export default function LinksPage() {
                     <p className="text-gray-500 dark:text-gray-400 text-sm truncate mb-1">
                       {link.title || link.originalUrl}
                     </p>
-                    <p className="text-gray-400 dark:text-gray-500 text-xs">
+                    <p className="text-gray-600 dark:text-gray-400 text-xs">
                       Created {formatDate(link.createdAt)}
                     </p>
                   </div>
@@ -350,7 +350,7 @@ export default function LinksPage() {
                       <p className="text-lg font-semibold text-gray-900 dark:text-white tabular-nums">
                         {link.clickCount.toLocaleString()}
                       </p>
-                      <p className="text-gray-400 dark:text-gray-500 text-xs">
+                      <p className="text-gray-600 dark:text-gray-400 text-xs">
                         Clicks
                       </p>
                     </div>
@@ -358,7 +358,7 @@ export default function LinksPage() {
                       <p className="text-lg font-semibold text-gray-900 dark:text-white tabular-nums">
                         {link.uniqueClickCount.toLocaleString()}
                       </p>
-                      <p className="text-gray-400 dark:text-gray-500 text-xs">
+                      <p className="text-gray-600 dark:text-gray-400 text-xs">
                         Unique
                       </p>
                     </div>
@@ -366,7 +366,7 @@ export default function LinksPage() {
                       <p className="text-lg font-semibold text-gray-900 dark:text-white tabular-nums">
                         {link.qrScanCount.toLocaleString()}
                       </p>
-                      <p className="text-gray-400 dark:text-gray-500 text-xs">
+                      <p className="text-gray-600 dark:text-gray-400 text-xs">
                         QR Scans
                       </p>
                     </div>
@@ -480,7 +480,7 @@ export default function LinksPage() {
         {!isLoading && !error && filteredLinks.length > 0 && (
           <p
             aria-live="polite"
-            className="text-gray-400 dark:text-gray-500 text-sm mt-6 text-center tabular-nums"
+            className="text-gray-600 dark:text-gray-400 text-sm mt-6 text-center tabular-nums"
           >
             Showing {visibleLinks.length.toLocaleString()} of{" "}
             {links.length.toLocaleString()} links

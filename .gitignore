@@ -43,3 +43,6 @@ public/workbox-*.js
 public/workbox-*.js.map
 public/worker-*.js
 public/worker-*.js.map
+
+# local Remotion promo video project
+/demo-video/

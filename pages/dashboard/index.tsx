@@ -274,7 +274,7 @@ export default function DashboardPage() {
                         <p className="text-gray-900 dark:text-white font-semibold tabular-nums">
                           {link.clickCount.toLocaleString()}
                         </p>
-                        <p className="text-gray-400 dark:text-gray-500 text-xs">
+                        <p className="text-gray-600 dark:text-gray-400 text-xs">
                           clicks
                         </p>
                       </div>
