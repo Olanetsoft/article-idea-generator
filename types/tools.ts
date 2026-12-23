@@ -13,7 +13,8 @@ export type ToolIcon =
   | "link"
   | "photograph"
   | "pencil"
-  | "scissors";
+  | "scissors"
+  | "gift";
 
 export type ToolCategory = "writing" | "media" | "links" | "utilities";
 
@@ -31,6 +32,8 @@ export interface Tool {
   icon: ToolIcon;
   category: ToolCategory;
   available: boolean;
+  /** Opens in a new tab when linking to an external partner/companion tool */
+  external?: boolean;
   /** Ordered IDs of contextually relevant next-step tools */
   relatedToolIds?: string[];
 }
@@ -42,4 +45,5 @@ export interface ToolCardProps {
   icon: ToolIcon;
   category?: ToolCategory;
   available?: boolean;
+  external?: boolean;
 }

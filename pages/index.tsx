@@ -29,6 +29,7 @@ import {
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
 import { useSavedWorkspace } from "@/hooks/useSavedWorkspace";
+import { tools } from "@/lib/tools-config";
 import {
   trackGenerateTitles,
   trackGenerateAbstract,
@@ -1133,7 +1134,7 @@ Format: Just the abstract text, nothing else.`;
                   href="/tools"
                   className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-400 hover:underline whitespace-nowrap"
                 >
-                  All 8 tools
+                  All {tools.filter((tool) => tool.available).length} tools
                   <ArrowSmRightIcon className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>

@@ -131,7 +131,7 @@ export default function ToolsPage(): JSX.Element {
                   "@type": "ListItem",
                   position: index + 1,
                   name: t(tool.nameKey),
-                  url: `${SITE_URL}${tool.href}`,
+                  url: tool.external ? tool.href : `${SITE_URL}${tool.href}`,
                 })),
               },
             }),
@@ -296,6 +296,7 @@ export default function ToolsPage(): JSX.Element {
                           href={tool.href}
                           icon={tool.icon}
                           available={tool.available}
+                          external={tool.external}
                         />
                       ))}
                     </div>
@@ -325,6 +326,7 @@ export default function ToolsPage(): JSX.Element {
                       selectedCategory === "all" ? tool.category : undefined
                     }
                     available={tool.available}
+                    external={tool.external}
                   />
                 ))}
               </div>
@@ -335,7 +337,7 @@ export default function ToolsPage(): JSX.Element {
                 No tools matched &ldquo;{searchQuery}&rdquo;
               </p>
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                Try a different keyword or browse all 8 free tools.
+                Try a different keyword or browse all {availableTools.length} free tools.
               </p>
               <button
                 type="button"

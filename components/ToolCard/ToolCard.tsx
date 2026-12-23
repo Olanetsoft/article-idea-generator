@@ -11,7 +11,9 @@ import {
   PhotographIcon,
   PencilIcon,
   ScissorsIcon,
+  GiftIcon,
   ArrowRightIcon,
+  ExternalLinkIcon,
 } from "@heroicons/react/outline";
 import { useTranslation } from "@/hooks/useTranslation";
 import { trackToolClick } from "@/lib/gtag";
@@ -30,6 +32,7 @@ const iconMap: Record<ToolIcon, typeof DocumentTextIcon> = {
   photograph: PhotographIcon,
   pencil: PencilIcon,
   scissors: ScissorsIcon,
+  gift: GiftIcon,
 };
 
 export default function ToolCard({
@@ -39,6 +42,7 @@ export default function ToolCard({
   icon,
   category,
   available = true,
+  external = false,
 }: ToolCardProps) {
   const { t } = useTranslation();
   const Icon = iconMap[icon];
@@ -77,12 +81,18 @@ export default function ToolCard({
                 </span>
               )}
             </div>
-            {available && (
-              <ArrowRightIcon
-                className="w-4 h-4 text-zinc-400 group-hover:text-violet-600 dark:group-hover:text-violet-400 group-hover:translate-x-0.5 transition-[color,transform] flex-shrink-0"
-                aria-hidden="true"
-              />
-            )}
+            {available &&
+              (external ? (
+                <ExternalLinkIcon
+                  className="w-4 h-4 text-zinc-400 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors flex-shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ArrowRightIcon
+                  className="w-4 h-4 text-zinc-400 group-hover:text-violet-600 dark:group-hover:text-violet-400 group-hover:translate-x-0.5 transition-[color,transform] flex-shrink-0"
+                  aria-hidden="true"
+                />
+              ))}
           </div>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
             {t(descriptionKey)}
@@ -99,6 +109,20 @@ export default function ToolCard({
 
   if (!available) {
     return cardContent;
+  }
+
+  if (external) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block h-full rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+        onClick={handleClick}
+      >
+        {cardContent}
+      </a>
+    );
   }
 
   return (
