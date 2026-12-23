@@ -20,6 +20,8 @@ import {
   ScissorsIcon,
   MenuAlt2Icon,
   ArrowRightIcon,
+  GiftIcon,
+  ExternalLinkIcon,
 } from "@heroicons/react/outline";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useDismiss } from "@/hooks/useDismiss";
@@ -40,6 +42,7 @@ const toolIconMap: Record<ToolIcon, typeof DocumentTextIcon> = {
   calculator: DocumentTextIcon,
   chart: DocumentTextIcon,
   clock: DocumentTextIcon,
+  gift: GiftIcon,
 };
 
 export default function Header() {
@@ -264,18 +267,15 @@ export default function Header() {
                       {availableTools.map((tool) => {
                         const Icon =
                           toolIconMap[tool.icon] || DocumentTextIcon;
-                        const isCurrent = router.pathname === tool.href;
-                        return (
-                          <Link
-                            key={tool.id}
-                            href={tool.href}
-                            aria-current={isCurrent ? "page" : undefined}
-                            className={`group flex items-start gap-3 p-2.5 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
-                              isCurrent
-                                ? "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300"
-                                : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800"
-                            }`}
-                          >
+                        const isCurrent =
+                          !tool.external && router.pathname === tool.href;
+                        const itemClass = `group flex items-start gap-3 p-2.5 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                          isCurrent
+                            ? "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300"
+                            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                        }`;
+                        const innerContent = (
+                          <>
                             <div
                               className={`p-2 rounded-lg flex-shrink-0 ${
                                 isCurrent
@@ -286,13 +286,45 @@ export default function Header() {
                               <Icon className="w-4 h-4" aria-hidden="true" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <div className="text-sm font-semibold text-gray-900 dark:text-zinc-100 group-hover:text-violet-600 dark:group-hover:text-violet-400 truncate">
-                                {t(tool.nameKey)}
+                              <div className="flex items-center gap-1 text-sm font-semibold text-gray-900 dark:text-zinc-100 group-hover:text-violet-600 dark:group-hover:text-violet-400">
+                                <span className="truncate">{t(tool.nameKey)}</span>
+                                {tool.external && (
+                                  <ExternalLinkIcon
+                                    className="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                )}
                               </div>
                               <div className="text-xs text-gray-500 dark:text-gray-400 truncate">
                                 {TOOL_CATEGORY_LABELS[tool.category]}
                               </div>
                             </div>
+                          </>
+                        );
+
+                        if (tool.external) {
+                          return (
+                            <a
+                              key={tool.id}
+                              href={tool.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => setToolsDropdownOpen(false)}
+                              className={itemClass}
+                            >
+                              {innerContent}
+                            </a>
+                          );
+                        }
+
+                        return (
+                          <Link
+                            key={tool.id}
+                            href={tool.href}
+                            aria-current={isCurrent ? "page" : undefined}
+                            className={itemClass}
+                          >
+                            {innerContent}
                           </Link>
                         );
                       })}
@@ -463,26 +495,49 @@ export default function Header() {
                       />
                       All Tools
                     </Link>
-                    {availableTools.map((tool) => (
-                      <Link
-                        key={tool.id}
-                        href={tool.href}
-                        aria-current={
-                          router.pathname === tool.href ? "page" : undefined
-                        }
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm transition-colors ${
-                          router.pathname === tool.href
-                            ? "text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30"
-                            : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
-                        }`}
-                      >
-                        <span
-                          className="w-1.5 h-1.5 rounded-full bg-current opacity-50"
-                          aria-hidden="true"
-                        />
-                        {t(tool.nameKey)}
-                      </Link>
-                    ))}
+                    {availableTools.map((tool) =>
+                      tool.external ? (
+                        <a
+                          key={tool.id}
+                          href={tool.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-lg text-sm transition-colors text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-current opacity-50 flex-shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span className="truncate">{t(tool.nameKey)}</span>
+                          </span>
+                          <ExternalLinkIcon
+                            className="w-3.5 h-3.5 text-gray-400 flex-shrink-0"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      ) : (
+                        <Link
+                          key={tool.id}
+                          href={tool.href}
+                          aria-current={
+                            router.pathname === tool.href ? "page" : undefined
+                          }
+                          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm transition-colors ${
+                            router.pathname === tool.href
+                              ? "text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-900/30"
+                              : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                          }`}
+                        >
+                          <span
+                            className="w-1.5 h-1.5 rounded-full bg-current opacity-50"
+                            aria-hidden="true"
+                          />
+                          {t(tool.nameKey)}
+                        </Link>
+                      ),
+                    )}
                   </div>
                 </div>
               </div>

@@ -32,6 +32,15 @@ test.describe("Homepage, Navigation & Tools Hub", () => {
         name: /PDF Signer/i,
       }),
     ).toBeVisible();
+    const buyMeAMaltDropdownLink = page
+      .locator("#tools-dropdown-menu")
+      .getByRole("link", { name: /Buy Me a Malt/i });
+    await expect(buyMeAMaltDropdownLink).toBeVisible();
+    await expect(buyMeAMaltDropdownLink).toHaveAttribute(
+      "href",
+      "https://buymeamalt.com/",
+    );
+    await expect(buyMeAMaltDropdownLink).toHaveAttribute("target", "_blank");
 
     await page.keyboard.press("Escape");
     await expect(toolsBtn).toHaveAttribute("aria-expanded", "false");
@@ -64,10 +73,17 @@ test.describe("Homepage, Navigation & Tools Hub", () => {
 
     await expect(page.locator("h1")).toBeVisible();
 
-    // Search filters tools live
+    // Search filters tools live (including external Buy Me a Malt tool)
     const searchInput = page.getByRole("searchbox").or(
       page.getByPlaceholder(/Search tools/i),
     );
+    await searchInput.fill("Malt");
+    const maltCard = page.getByRole("link", { name: /Buy Me a Malt/i }).first();
+    await expect(maltCard).toBeVisible();
+    await expect(maltCard).toHaveAttribute("href", "https://buymeamalt.com/");
+    await expect(maltCard).toHaveAttribute("target", "_blank");
+    await expect(maltCard).toHaveAttribute("rel", /noopener/);
+
     await searchInput.fill("PDF");
     await expect(
       page.getByRole("link", { name: /PDF Signer/i }).first(),
