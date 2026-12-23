@@ -287,11 +287,94 @@ interface SignaturePadProps {
   onClose: () => void;
 }
 
+// Subtle light checkerboard pattern so transparent black-ink signatures stay clearly visible in Light & Dark modes
+const CHECKERBOARD_STYLE: React.CSSProperties = {
+  backgroundColor: "#ffffff",
+  backgroundImage:
+    "linear-gradient(45deg, #e5e7eb 25%, transparent 25%), linear-gradient(-45deg, #e5e7eb 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e5e7eb 75%), linear-gradient(-45deg, transparent 75%, #e5e7eb 75%)",
+  backgroundSize: "12px 12px",
+  backgroundPosition: "0 0, 0 6px, 6px -6px, -6px 0px",
+};
+
+/**
+ * Convert an uploaded signature image data URL to PNG with either:
+ * - transparent background (removes near-white paper pixels with smooth anti-aliased edges), or
+ * - solid white background.
+ */
+function processUploadedSignatureImage(
+  dataUrl: string,
+  transparentBg: boolean,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const width = Math.max(1, img.naturalWidth || img.width || 400);
+        const height = Math.max(1, img.naturalHeight || img.height || 150);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+
+        if (!transparentBg) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/png"));
+          return;
+        }
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const { data } = imageData;
+
+        // Check if image already has transparent pixels; if not, knock out near-white background
+        let hasExistingAlpha = false;
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i] < 250) {
+            hasExistingAlpha = true;
+            break;
+          }
+        }
+
+        if (!hasExistingAlpha) {
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const minCh = Math.min(r, g, b);
+            if (minCh >= 240) {
+              data[i + 3] = 0;
+            } else if (minCh >= 210) {
+              const factor = (240 - minCh) / 30;
+              data[i + 3] = Math.round(data[i + 3] * factor);
+            }
+          }
+          ctx.putImageData(imageData, 0, 0);
+        }
+
+        resolve(canvas.toDataURL("image/png"));
+      } catch (err) {
+        reject(err);
+      }
+    };
+    img.onerror = () => reject(new Error("Failed to load signature image"));
+    img.src = dataUrl;
+  });
+}
+
 const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [mode, setMode] = useState<"draw" | "type" | "upload">("draw");
   const [typedName, setTypedName] = useState("");
   const [selectedFont, setSelectedFont] = useState(SIGNATURE_FONTS[0].name);
+  const [transparentBg, setTransparentBg] = useState(true);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
   const lastPos = useRef({ x: 0, y: 0 });
@@ -301,13 +384,13 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
       const canvas = canvasRef.current;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = "#000";
-        ctx.lineWidth = 2;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 2.5;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
       }
+      setHasDrawn(false);
     }
   }, [mode]);
 
@@ -358,8 +441,7 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      ctx.fillStyle = "white";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
     setHasDrawn(false);
   };
@@ -370,7 +452,22 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
         toast.error("Please draw your signature first");
         return;
       }
-      onSave(canvasRef.current.toDataURL("image/png"));
+      if (transparentBg) {
+        onSave(canvasRef.current.toDataURL("image/png"));
+      } else {
+        const exportCanvas = document.createElement("canvas");
+        exportCanvas.width = canvasRef.current.width;
+        exportCanvas.height = canvasRef.current.height;
+        const ctx = exportCanvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+          ctx.drawImage(canvasRef.current, 0, 0);
+          onSave(exportCanvas.toDataURL("image/png"));
+        } else {
+          onSave(canvasRef.current.toDataURL("image/png"));
+        }
+      }
     } else if (mode === "type") {
       if (!typedName.trim()) {
         toast.error("Please enter your name");
@@ -382,9 +479,13 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
       canvas.height = 150;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#000";
+        if (!transparentBg) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.fillStyle = "#000000";
         ctx.font = `48px "${selectedFont}", cursive`;
         ctx.textBaseline = "middle";
         ctx.fillText(typedName, 20, 75);
@@ -405,10 +506,18 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
     }
 
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const result = event.target?.result;
       if (typeof result === "string") {
-        onSave(result);
+        try {
+          const processed = await processUploadedSignatureImage(
+            result,
+            transparentBg,
+          );
+          onSave(processed);
+        } catch {
+          onSave(result);
+        }
       }
     };
     reader.onerror = () => {
@@ -470,13 +579,64 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
           ))}
         </div>
 
-        <div className="p-4">
+        <div className="p-4 space-y-4">
+          {/* Background Setting Toggle (Transparent by default) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-gray-50 dark:bg-dark-bg border border-gray-200 dark:border-dark-border">
+            <div className="min-w-0">
+              <span className="block text-xs font-semibold text-gray-800 dark:text-gray-200">
+                Signature Background
+              </span>
+              <span className="block text-[11px] text-gray-500 dark:text-gray-400">
+                {transparentBg
+                  ? "Transparent — blends cleanly over lines & text"
+                  : "Solid white — covers content underneath"}
+              </span>
+            </div>
+            <div
+              role="group"
+              aria-label="Signature background"
+              className="inline-flex rounded-lg border border-gray-200 dark:border-dark-border bg-white dark:bg-dark-card p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setTransparentBg(true)}
+                aria-pressed={transparentBg}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  transparentBg
+                    ? "bg-violet-600 text-white shadow-sm"
+                    : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                }`}
+              >
+                Transparent
+              </button>
+              <button
+                type="button"
+                onClick={() => setTransparentBg(false)}
+                aria-pressed={!transparentBg}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  !transparentBg
+                    ? "bg-violet-600 text-white shadow-sm"
+                    : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
+                }`}
+              >
+                White
+              </button>
+            </div>
+          </div>
+
           {mode === "draw" && (
             <div className="space-y-4">
               <p className="text-sm text-gray-500 dark:text-gray-400">
                 Draw your signature below using your mouse, trackpad, or finger
               </p>
-              <div className="relative border-2 border-dashed border-gray-300 dark:border-dark-border rounded-xl overflow-hidden bg-white">
+              <div
+                className="relative border-2 border-dashed border-gray-300 dark:border-dark-border rounded-xl overflow-hidden"
+                style={
+                  transparentBg
+                    ? CHECKERBOARD_STYLE
+                    : { backgroundColor: "#ffffff" }
+                }
+              >
                 <canvas
                   ref={canvasRef}
                   width={450}
@@ -495,9 +655,9 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
                   onClick={clearCanvas}
                   aria-label="Clear signature drawing"
                   title="Clear"
-                  className="absolute top-2 right-2 p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                  className="absolute top-2 right-2 p-2 bg-white/90 hover:bg-gray-100 border border-gray-200 rounded-lg transition-colors shadow-sm"
                 >
-                  <RefreshIcon className="w-4 h-4 text-gray-600" aria-hidden="true" />
+                  <RefreshIcon className="w-4 h-4 text-gray-700" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -2596,7 +2756,10 @@ export default function PDFSigner() {
                         : "Create Signature"}
                     </button>
                     {currentSignature && (
-                      <div className="mt-2 p-2 bg-gray-50 dark:bg-dark-border rounded-lg relative">
+                      <div
+                        className="mt-2 p-2 border border-gray-200 dark:border-dark-border rounded-lg relative"
+                        style={CHECKERBOARD_STYLE}
+                      >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={currentSignature}
@@ -2641,7 +2804,8 @@ export default function PDFSigner() {
                               type="button"
                               onClick={() => selectSavedSignature(sig)}
                               aria-label={`Use saved signature: ${sig.name}`}
-                              className="flex-1 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded"
+                              className="flex-1 min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded p-0.5"
+                              style={CHECKERBOARD_STYLE}
                             >
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img

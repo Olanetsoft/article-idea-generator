@@ -25,6 +25,12 @@ test.describe("PDF Signer, QR Code & URL Shortener", () => {
     const dialog = page.getByRole("dialog", { name: "Create Signature" });
     await expect(dialog).toBeVisible();
 
+    // Transparent background must be enabled by default
+    const transparentBtn = dialog.getByRole("button", { name: /^Transparent$/i });
+    const whiteBtn = dialog.getByRole("button", { name: /^White$/i });
+    await expect(transparentBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(whiteBtn).toHaveAttribute("aria-pressed", "false");
+
     // Switch to Type tab, type name, and create signature
     await dialog.getByRole("button", { name: /Type/i }).click();
     await dialog.getByPlaceholder(/Enter your name|John Doe/i).fill("Alex Rivera");
@@ -33,6 +39,23 @@ test.describe("PDF Signer, QR Code & URL Shortener", () => {
       .click();
 
     await expect(dialog).toBeHidden();
+
+    // Verify the generated signature PNG actually has a transparent corner pixel (alpha === 0)
+    const sigImg = page.getByAltText("Your signature");
+    await expect(sigImg).toBeVisible();
+    const cornerAlpha = await sigImg.evaluate(async (img: HTMLImageElement) => {
+      if (!img.complete) {
+        await new Promise((r) => (img.onload = r));
+      }
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth || 400;
+      c.height = img.naturalHeight || 150;
+      const ctx = c.getContext("2d");
+      if (!ctx) return -1;
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    });
+    expect(cornerAlpha).toBe(0);
 
     // Dismiss cookie banner if visible so it doesn't cover the PDF page
     const acceptCookies = page.getByRole("button", { name: /Accept All/i });
