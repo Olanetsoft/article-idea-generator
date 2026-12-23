@@ -4,7 +4,7 @@
 
 Turn a rough topic into publish-ready article titles, abstracts, cover images, and shareable links — completely free, no account required.
 
-Powered by **OpenAI GPT-4o-mini** and bundled with **8 browser-powered creator & developer tools** plus a **Saved Workspace** to keep your best ideas organized.
+Powered by **OpenAI GPT-4o-mini** and bundled with **9 free creator & developer tools** plus a **Saved Workspace** to keep your best ideas organized.
 
 <p align="center">
   <img src="./public/screenshot-light.png" alt="Article Idea Generator — Light Mode" width="49%" />
@@ -24,7 +24,7 @@ Powered by **OpenAI GPT-4o-mini** and bundled with **8 browser-powered creator &
 - **Saved Workspace (`/dashboard/saved`)** — Bookmark favorite titles, abstracts, and reusable cover image presets with live search, filter tabs, JSON export/import backup, and per-account local storage
 - **Recent Searches & Social Sharing** — Quick history of your last 5 topics plus direct sharing to X/Twitter and LinkedIn
 
-### 8 Free Browser-Powered Tools ([Browse Tools Hub](https://www.articleideagenerator.com/tools))
+### 9 Free Creator Tools ([Browse Tools Hub](https://www.articleideagenerator.com/tools))
 
 <p align="center">
   <img src="./public/screenshot-tools.png" alt="Article Idea Generator — Categorized Tools Hub" width="88%" />
@@ -38,6 +38,7 @@ Powered by **OpenAI GPT-4o-mini** and bundled with **8 browser-powered creator &
 | **Images & Media** | **[Background Remover](https://www.articleideagenerator.com/tools/background-remover)** | 100% client-side AI background removal (images never leave your device); transparent PNG, solid color, custom image, or blur background modes |
 | **Links & Sharing** | **[URL Shortener](https://www.articleideagenerator.com/tools/url-shortener)** | Free short links on [`aigl.ink`](https://aigl.ink), QR code handoff, plus optional Google sign-in dashboard (`/dashboard`) for click analytics, geo maps, referrers, UTM tracking, shared read-only links, and CSV/JSON exports |
 | **Links & Sharing** | **[QR Code Generator](https://www.articleideagenerator.com/tools/qr-code-generator)** | 17+ QR types (URL, WiFi, vCard, social, crypto payments), custom colors, logos, frames, batch CSV/multi-URL ZIP export, PNG/SVG/JPEG download, optional scan tracking |
+| **Links & Sharing** | **[Buy Me a Malt](https://buymeamalt.com/)** | Let readers support your work with local treats, naira checkout, and direct withdrawals to a Nigerian bank — built for creators in Nigeria and across Africa |
 | **Documents & Dev** | **[PDF Signer](https://www.articleideagenerator.com/tools/pdf-signer)** | 100% private client-side PDF signing & form filling (files never leave your browser). Built-in **Try Sample PDF** button, draw/type/upload signatures, auto-derived initials, text/date/checkbox fields, shapes, highlights, image stamps, multi-page support, undo/redo (`Ctrl+Z`/`Ctrl+Y`), keyboard shortcuts, and sticky mobile action bar |
 | **Documents & Dev** | **[JSON Formatter](https://www.articleideagenerator.com/tools/json-formatter)** | Format, minify, and validate JSON with line/column error locations, customizable indentation (2/4/8 spaces or tabs), structure stats, and file upload/download |
 

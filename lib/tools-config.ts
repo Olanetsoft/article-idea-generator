@@ -20,7 +20,8 @@ export const TOOL_CATEGORIES: ToolCategoryMeta[] = [
   {
     id: "links",
     label: "Links & Sharing",
-    description: "Shorten URLs with click analytics and generate custom QR codes",
+    description:
+      "Shorten URLs with analytics, generate custom QR codes, and share creator support links",
   },
   {
     id: "utilities",
@@ -120,6 +121,16 @@ export const tools: Tool[] = [
       "cover-image-generator",
       "pdf-signer",
     ],
+  },
+  {
+    id: "buy-me-a-malt",
+    nameKey: "tools.buyMeAMalt.name",
+    descriptionKey: "tools.buyMeAMalt.description",
+    href: "https://buymeamalt.com/",
+    icon: "gift",
+    category: "links",
+    available: true,
+    external: true,
   },
   {
     id: "pdf-signer",

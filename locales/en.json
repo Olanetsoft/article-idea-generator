@@ -128,6 +128,10 @@
     "bottomCtaTitle": "Need article ideas?",
     "bottomCtaDescription": "Use our AI-powered generator to create engaging article titles in seconds.",
     "tryGenerator": "Try Article Idea Generator",
+    "buyMeAMalt": {
+      "name": "Buy Me a Malt",
+      "description": "Receive reader appreciation with local treats, naira checkout, and withdrawals to a Nigerian bank. Built for creators in Nigeria and across Africa."
+    },
     "wordCounter": {
       "name": "Word Counter",
       "description": "Free word count generator - count words, characters, sentences & paragraphs instantly. No signup required.",
