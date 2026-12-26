@@ -560,21 +560,21 @@ const SignaturePadModal = ({ onSave, onClose }: SignaturePadProps) => {
         {/* Mode Tabs */}
         <div className="flex border-b border-gray-200 dark:border-dark-border">
           {[
-            { id: "draw", label: "Draw", icon: "✍️" },
-            { id: "type", label: "Type", icon: "⌨️" },
-            { id: "upload", label: "Upload", icon: "📷" },
-          ].map((tab) => (
+            { id: "draw", label: "Draw", Icon: PencilIcon },
+            { id: "type", label: "Type", Icon: DocumentTextIcon },
+            { id: "upload", label: "Upload", Icon: UploadIcon },
+          ].map(({ id, label, Icon }) => (
             <button
-              key={tab.id}
-              onClick={() => setMode(tab.id as typeof mode)}
+              key={id}
+              onClick={() => setMode(id as typeof mode)}
               className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium transition-colors ${
-                mode === tab.id
+                mode === id
                   ? "text-violet-600 dark:text-violet-400 border-b-2 border-violet-600 dark:border-violet-400 bg-violet-50 dark:bg-violet-900/10"
                   : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
               }`}
             >
-              <span aria-hidden="true">{tab.icon}</span>
-              {tab.label}
+              <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              {label}
             </button>
           ))}
         </div>
@@ -2397,12 +2397,6 @@ export default function PDFSigner() {
       title={t("tools.pdfSigner.h1Title")}
       subtitle={t("tools.pdfSigner.subtitle")}
       maxWidthClassName="max-w-6xl"
-      badge={
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
-          <PencilIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("tools.pdfSigner.badge")}
-        </div>
-      }
       overlays={
         <>
           <ConfirmDialog
@@ -2646,24 +2640,6 @@ export default function PDFSigner() {
 
         {/* Main Content */}
         <div className="w-full">
-          {/* Privacy Badge - Always visible */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mb-4 flex items-center justify-center"
-          >
-            <div className="inline-flex items-center gap-2 px-4 py-2 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-full">
-              <ShieldCheckIcon
-                className="w-5 h-5 text-green-600 dark:text-green-400"
-                aria-hidden="true"
-              />
-              <span className="text-sm font-medium text-green-700 dark:text-green-300">
-                100% Private — Files never leave your device
-              </span>
-            </div>
-          </motion.div>
-
           {!pdfFile ? (
             /* Upload Area */
             <motion.div

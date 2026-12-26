@@ -415,12 +415,6 @@ export default function JsonFormatterPage(): JSX.Element {
       title={t("tools.jsonFormatter.title")}
       subtitle={t("tools.jsonFormatter.subtitle")}
       maxWidthClassName="max-w-5xl"
-      badge={
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
-          <CodeIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("tools.jsonFormatter.badge")}
-        </div>
-      }
       overlays={
         <ConfirmDialog
           isOpen={showClearConfirm}
@@ -781,7 +775,7 @@ export default function JsonFormatterPage(): JSX.Element {
                     : ""
                 }`}
               >
-                <div className="absolute top-3 left-4 text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                <div className="absolute top-3 left-4 text-xs font-medium text-gray-600 dark:text-gray-400">
                   {t("tools.jsonFormatter.input")}
                 </div>
                 <textarea
@@ -824,7 +818,7 @@ export default function JsonFormatterPage(): JSX.Element {
 
               {/* Output */}
               <div className="relative bg-gray-50 dark:bg-dark-card/30">
-                <div className="absolute top-3 left-4 text-xs font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">
+                <div className="absolute top-3 left-4 text-xs font-medium text-gray-600 dark:text-gray-400">
                   {t("tools.jsonFormatter.output")}
                 </div>
                 <textarea

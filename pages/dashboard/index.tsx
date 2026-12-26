@@ -195,32 +195,51 @@ export default function DashboardPage() {
           </div>
 
           {/* Saved Workspace Quick Summary */}
-          <div className="mb-8 p-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <Link
+            href="/dashboard/saved"
+            className="group mb-8 p-5 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 hover:border-violet-400 dark:hover:border-violet-500 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+          >
             <div className="min-w-0">
               <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                <h2 className="text-base font-semibold text-gray-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
                   Saved Workspace
                 </h2>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 tabular-nums">
+                <span className="text-xs font-medium text-gray-500 dark:text-gray-400 tabular-nums">
                   {totalCount} saved
                 </span>
               </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {titles.length} {titles.length === 1 ? "title" : "titles"} ·{" "}
-                {abstracts.length}{" "}
-                {abstracts.length === 1 ? "abstract" : "abstracts"} ·{" "}
-                {coverPresets.length}{" "}
-                {coverPresets.length === 1 ? "cover preset" : "cover presets"}
-              </p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600 dark:text-gray-400">
+                <span>
+                  {titles.length} {titles.length === 1 ? "title" : "titles"}
+                </span>
+                <span>
+                  {abstracts.length}{" "}
+                  {abstracts.length === 1 ? "abstract" : "abstracts"}
+                </span>
+                <span>
+                  {coverPresets.length}{" "}
+                  {coverPresets.length === 1 ? "cover preset" : "cover presets"}
+                </span>
+              </div>
             </div>
-            <Link
-              href="/dashboard/saved"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium bg-violet-600 hover:bg-violet-700 text-white transition-colors shrink-0"
-            >
-              Open Saved Workspace
-              <span aria-hidden="true">→</span>
-            </Link>
-          </div>
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-violet-600 dark:text-violet-400 shrink-0">
+              Open workspace
+              <svg
+                className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
+              </svg>
+            </span>
+          </Link>
 
           {/* Top Performing Link */}
           {stats?.topLink && (
@@ -285,51 +304,47 @@ export default function DashboardPage() {
               </Link>
             </div>
             {stats?.recentLinks && stats.recentLinks.length > 0 ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {stats.recentLinks.map((link) => (
-                  <div
+                  <Link
                     key={link.id}
-                    className="p-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 flex items-center justify-between gap-4"
+                    href={`/dashboard/analytics?code=${link.code}`}
+                    aria-label={`View analytics for aigl.ink/r/${link.code}`}
+                    className="group p-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 hover:border-violet-400 dark:hover:border-violet-500 transition-colors flex items-center justify-between gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                   >
                     <div className="flex-1 min-w-0">
                       <p className="text-violet-600 dark:text-violet-400 font-mono text-sm">
                         aigl.ink/r/{link.code}
                       </p>
-                      <p className="text-gray-500 dark:text-gray-400 text-sm truncate">
+                      <p className="text-gray-600 dark:text-gray-400 text-sm truncate">
                         {link.title || link.originalUrl}
                       </p>
                     </div>
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 shrink-0">
                       <div className="text-right">
                         <p className="text-gray-900 dark:text-white font-semibold tabular-nums">
                           {link.clickCount.toLocaleString()}
                         </p>
-                        <p className="text-gray-600 dark:text-gray-400 text-xs">
+                        <p className="text-gray-500 dark:text-gray-400 text-xs">
                           clicks
                         </p>
                       </div>
-                      <Link
-                        href={`/dashboard/analytics?code=${link.code}`}
-                        aria-label={`View analytics for aigl.ink/r/${link.code}`}
-                        className="p-3 rounded-lg bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
+                      <svg
+                        className="w-4 h-4 text-gray-400 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
                       >
-                        <svg
-                          className="w-5 h-5"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-                          />
-                        </svg>
-                      </Link>
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 5l7 7-7 7"
+                        />
+                      </svg>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             ) : (

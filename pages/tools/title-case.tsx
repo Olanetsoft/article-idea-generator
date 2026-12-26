@@ -22,7 +22,6 @@ import {
   CheckIcon,
   ClipboardIcon,
   LightningBoltIcon,
-  SparklesIcon,
 } from "@heroicons/react/outline";
 
 // ============================================================================
@@ -600,9 +599,8 @@ export default function TitleCasePage(): JSX.Element {
 
               {/* Quick Samples */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                  <SparklesIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  Try:
+                <span className="text-xs text-gray-500 dark:text-gray-400">
+                  Examples:
                 </span>
                 {SAMPLE_TEXTS.map((sample, i) => (
                   <button
@@ -834,16 +832,16 @@ export default function TitleCasePage(): JSX.Element {
         </section>
 
         {/* CTA Section */}
-        <section className="w-full bg-gradient-to-r from-violet-600 to-purple-600 rounded-2xl p-6 sm:p-8 text-center">
-          <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">
+        <section className="w-full bg-zinc-50 dark:bg-darkOffset border border-zinc-200 dark:border-dark-border rounded-2xl p-6 sm:p-8 text-center">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-2">
             {t("tools.bottomCtaTitle")}
           </h2>
-          <p className="text-violet-100 mb-4">
+          <p className="text-gray-600 dark:text-gray-400 mb-4">
             {t("tools.bottomCtaDescription")}
           </p>
           <Link
             href="/"
-            className="inline-block px-6 py-3 bg-white text-violet-600 font-semibold rounded-xl hover:bg-violet-50 transition-colors"
+            className="inline-block px-6 py-2.5 bg-violet-600 text-white font-semibold rounded-xl hover:bg-violet-700 transition-colors"
           >
             {t("tools.tryGenerator")}
           </Link>
