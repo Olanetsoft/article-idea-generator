@@ -97,7 +97,7 @@ export const RelatedTools = ({
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <span className="inline-block text-[11px] font-medium uppercase tracking-wide text-violet-600 dark:text-violet-400 mb-0.5">
+                <span className="inline-block text-xs text-gray-500 dark:text-gray-400 mb-0.5">
                   {TOOL_CATEGORY_LABELS[tool.category]}
                 </span>
                 <h3 className="flex items-center gap-1.5 font-semibold text-gray-900 dark:text-white mb-1 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">

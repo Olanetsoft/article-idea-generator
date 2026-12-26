@@ -14,7 +14,7 @@ import {
   DownloadIcon,
   PhotographIcon,
   RefreshIcon,
-  SparklesIcon,
+  ScissorsIcon,
   ShieldCheckIcon,
   LightningBoltIcon,
   ColorSwatchIcon,
@@ -450,7 +450,7 @@ export default function BackgroundRemover() {
     () => [
       {
         icon: (
-          <SparklesIcon className="w-6 h-6 text-violet-600 dark:text-violet-400" />
+          <ScissorsIcon className="w-6 h-6 text-violet-600 dark:text-violet-400" />
         ),
         key: "Ai",
       },
@@ -521,12 +521,6 @@ export default function BackgroundRemover() {
       title={t("tools.backgroundRemover.h1Title")}
       subtitle={t("tools.backgroundRemover.subtitle")}
       maxWidthClassName="max-w-6xl"
-      badge={
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
-          <SparklesIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("tools.backgroundRemover.badge")}
-        </div>
-      }
       overlays={
         <>
           <canvas ref={canvasRef} className="hidden" />
@@ -668,10 +662,10 @@ export default function BackgroundRemover() {
               animate={{ opacity: 1 }}
               className="bg-white dark:bg-dark-card rounded-2xl shadow-lg border border-gray-200 dark:border-dark-border p-12 text-center"
             >
-              <div className="w-20 h-20 mx-auto mb-6 relative">
-                <div className="absolute inset-0 border-4 border-violet-200 dark:border-violet-900 rounded-full" />
-                <SparklesIcon
-                  className="absolute inset-0 m-auto w-8 h-8 text-violet-600 animate-pulse"
+              <div className="w-16 h-16 mx-auto mb-5 relative">
+                <div className="absolute inset-0 border-4 border-violet-200 dark:border-violet-900 border-t-violet-600 rounded-full animate-spin" />
+                <ScissorsIcon
+                  className="absolute inset-0 m-auto w-7 h-7 text-violet-600 dark:text-violet-400"
                   aria-hidden="true"
                 />
               </div>

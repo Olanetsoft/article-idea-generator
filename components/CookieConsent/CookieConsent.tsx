@@ -151,18 +151,16 @@ export default function CookieConsent() {
             <div className="p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-zinc-900 dark:text-white mb-1">
-                    🍪 We value your privacy
+                  <h3 className="text-base font-semibold text-zinc-900 dark:text-white mb-1">
+                    Cookie preferences
                   </h3>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                    We use cookies to enhance your experience, analyze site
-                    traffic, and for marketing. You can customize your
-                    preferences or accept all.{" "}
+                    We use cookies for analytics and site preferences.{" "}
                     <Link
                       href="/privacy"
                       className="text-violet-600 dark:text-violet-400 hover:underline"
                     >
-                      Learn more
+                      Privacy Policy
                     </Link>
                   </p>
                 </div>

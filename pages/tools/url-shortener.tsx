@@ -32,6 +32,9 @@ import {
   ClockIcon,
   XIcon,
   ChartBarIcon,
+  LightningBoltIcon,
+  ShieldCheckIcon,
+  GlobeAltIcon,
 } from "@heroicons/react/outline";
 
 // ============================================================================
@@ -782,12 +785,6 @@ export default function UrlShortenerPage(): JSX.Element {
       title={t("tools.urlShortener.title")}
       subtitle={t("tools.urlShortener.subtitle")}
       maxWidthClassName="max-w-3xl"
-      badge={
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
-          <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("tools.urlShortener.badge")}
-        </div>
-      }
       overlays={
         <>
           {showAnalytics && (
@@ -1039,14 +1036,6 @@ export default function UrlShortenerPage(): JSX.Element {
           >
             {/* Input Section */}
             <div className="p-6">
-              {/* Feature badge */}
-              <div className="flex items-center justify-center mb-4">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-cyan-50 dark:bg-cyan-900/20 text-cyan-700 dark:text-cyan-300 rounded-full text-xs font-medium">
-                  <LinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  Free URL shortening • Sign in for analytics
-                </div>
-              </div>
-
               <form
                 onSubmit={handleSubmit}
                 noValidate
@@ -1151,7 +1140,7 @@ export default function UrlShortenerPage(): JSX.Element {
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  className="border-t border-gray-200 dark:border-dark-border bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/10 dark:to-purple-900/10"
+                  className="border-t border-gray-200 dark:border-dark-border bg-zinc-50 dark:bg-zinc-900/50"
                 >
                   <div className="p-6">
                     <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
@@ -1216,12 +1205,12 @@ export default function UrlShortenerPage(): JSX.Element {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.15 }}
-              className="mt-6 p-4 bg-gradient-to-r from-cyan-50 to-blue-50 dark:from-cyan-900/20 dark:to-blue-900/20 border border-cyan-200 dark:border-cyan-800/30 rounded-xl"
+              className="mt-6 p-4 bg-zinc-50 dark:bg-darkOffset border border-zinc-200 dark:border-dark-border rounded-xl"
             >
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white dark:bg-dark-card rounded-lg shadow-sm">
-                    <ChartBarIcon className="w-6 h-6 text-cyan-600 dark:text-cyan-400" />
+                  <div className="p-2 bg-white dark:bg-dark-card rounded-lg border border-zinc-200 dark:border-dark-border">
+                    <ChartBarIcon className="w-5 h-5 text-violet-600 dark:text-violet-400" aria-hidden="true" />
                   </div>
                   <div>
                     <p className="font-medium text-gray-900 dark:text-white">
@@ -1235,7 +1224,7 @@ export default function UrlShortenerPage(): JSX.Element {
                 </div>
                 <button
                   onClick={signInWithGoogle}
-                  className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:bg-gray-50 dark:hover:bg-dark-border/50 transition-colors text-sm font-medium text-gray-700 dark:text-gray-300"
+                  className="flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:bg-gray-50 dark:hover:bg-dark-border/50 transition-colors text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap shrink-0"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -1267,7 +1256,7 @@ export default function UrlShortenerPage(): JSX.Element {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.15 }}
-              className="mt-6 p-4 bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 border border-violet-200 dark:border-violet-800/30 rounded-xl"
+              className="mt-6 p-4 bg-zinc-50 dark:bg-darkOffset border border-zinc-200 dark:border-dark-border rounded-xl"
             >
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
@@ -1366,48 +1355,49 @@ export default function UrlShortenerPage(): JSX.Element {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 {
-                  icon: "🔗",
+                  Icon: LinkIcon,
                   titleKey: "tools.urlShortener.featureFreeTitle",
                   descKey: "tools.urlShortener.featureFreeDesc",
                 },
                 {
-                  icon: "⚡",
+                  Icon: LightningBoltIcon,
                   titleKey: "tools.urlShortener.featureFastTitle",
                   descKey: "tools.urlShortener.featureFastDesc",
                 },
                 {
-                  icon: "📱",
+                  Icon: QrcodeIcon,
                   titleKey: "tools.urlShortener.featureQrTitle",
                   descKey: "tools.urlShortener.featureQrDesc",
                 },
                 {
-                  icon: "📋",
+                  Icon: ClockIcon,
                   titleKey: "tools.urlShortener.featureHistoryTitle",
                   descKey: "tools.urlShortener.featureHistoryDesc",
                 },
                 {
-                  icon: "🔒",
+                  Icon: ShieldCheckIcon,
                   titleKey: "tools.urlShortener.featureSecureTitle",
                   descKey: "tools.urlShortener.featureSecureDesc",
                 },
                 {
-                  icon: "🌐",
+                  Icon: GlobeAltIcon,
                   titleKey: "tools.urlShortener.featureShareTitle",
                   descKey: "tools.urlShortener.featureShareDesc",
                 },
-              ].map((feature, index) => (
+              ].map(({ Icon, titleKey, descKey }, index) => (
                 <div
                   key={index}
-                  className="p-4 bg-white dark:bg-dark-card rounded-xl border border-gray-100 dark:border-dark-border"
+                  className="p-4 bg-white dark:bg-dark-card rounded-xl border border-gray-200 dark:border-dark-border"
                 >
-                  <div className="text-2xl mb-2" aria-hidden="true">
-                    {feature.icon}
-                  </div>
+                  <Icon
+                    className="w-5 h-5 text-violet-600 dark:text-violet-400 mb-2.5"
+                    aria-hidden="true"
+                  />
                   <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
-                    {t(feature.titleKey)}
+                    {t(titleKey)}
                   </h3>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {t(feature.descKey)}
+                    {t(descKey)}
                   </p>
                 </div>
               ))}
@@ -1448,7 +1438,7 @@ export default function UrlShortenerPage(): JSX.Element {
               ].map((useCase, index) => (
                 <div
                   key={index}
-                  className="p-4 bg-gradient-to-br from-gray-50 to-white dark:from-dark-card/50 dark:to-dark-card rounded-xl border border-gray-100 dark:border-dark-border"
+                  className="p-4 bg-zinc-50 dark:bg-dark-card/50 rounded-xl border border-gray-200 dark:border-dark-border"
                 >
                   <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
                     {t(useCase.titleKey)}

@@ -32,7 +32,7 @@ function StatItem({
           : "bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border"
       } ${className}`}
     >
-      <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 uppercase tracking-wide leading-tight mb-1">
+      <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-tight mb-1">
         {label}
       </p>
       <p

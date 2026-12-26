@@ -25,7 +25,6 @@ import {
   TrashIcon,
   DuplicateIcon,
   SaveIcon,
-  SparklesIcon,
   CollectionIcon,
 } from "@heroicons/react/outline";
 
@@ -524,7 +523,7 @@ function ExportTab({ hook, t }: TabContentProps): JSX.Element {
 
         {SIZE_CATEGORIES.map(({ id: category, label }) => (
           <div key={category} className="mb-3">
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 uppercase tracking-wider">
+            <p className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
               {label}
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -1038,12 +1037,6 @@ export default function CoverImageGeneratorPage(): JSX.Element {
       title={t("tools.coverImage.title")}
       subtitle={t("tools.coverImage.subtitle")}
       maxWidthClassName="max-w-6xl"
-      badge={
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 rounded-full text-xs font-medium">
-          <PhotographIcon className="w-3.5 h-3.5" aria-hidden="true" />
-          {t("tools.coverImage.badge")}
-        </div>
-      }
       heroExtra={
         <>
           <button
@@ -1051,7 +1044,7 @@ export default function CoverImageGeneratorPage(): JSX.Element {
             onClick={() => setShowTemplates(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg hover:border-violet-400 transition-colors"
           >
-            <SparklesIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
+            <TemplateIcon className="w-4 h-4 text-violet-500" aria-hidden="true" />
             {t("tools.coverImage.quickTemplates")}
           </button>
           <button

@@ -332,7 +332,7 @@ export default function Header() {
 
                     <div className="mt-2 pt-2 border-t border-gray-200 dark:border-dark-border flex items-center justify-between px-2">
                       <span className="text-xs text-gray-500 dark:text-gray-400">
-                        100% free · Browser-powered tools
+                        Free browser tools
                       </span>
                       <Link
                         href="/tools"
