@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { toast } from "react-hot-toast";
 import {
   BookmarkIcon,
@@ -34,6 +35,7 @@ function formatShortDate(iso: string): string {
 }
 
 export default function SavedWorkspacePage(): JSX.Element {
+  const router = useRouter();
   const { user, signInWithGoogle } = useAuth();
   const {
     titles,
@@ -52,6 +54,28 @@ export default function SavedWorkspacePage(): JSX.Element {
   const [searchQuery, setSearchQuery] = useState("");
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync active tab from URL so views survive refresh
+  useEffect(() => {
+    if (!router.isReady) return;
+    const tab = router.query.tab;
+    if (
+      typeof tab === "string" &&
+      ["all", "titles", "abstracts", "covers"].includes(tab)
+    ) {
+      setActiveTab(tab as WorkspaceTab);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady]);
+
+  const handleTabChange = (nextTab: WorkspaceTab) => {
+    setActiveTab(nextTab);
+    const query: Record<string, string> = {};
+    if (nextTab !== "all") query.tab = nextTab;
+    router.replace({ pathname: router.pathname, query }, undefined, {
+      shallow: true,
+    });
+  };
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -149,17 +173,16 @@ export default function SavedWorkspacePage(): JSX.Element {
       description="Your bookmarked article titles, abstracts, and reusable cover image presets"
       allowGuest
     >
-      {/* Subtle guest notice banner */}
+      {/* Calm guest notice banner */}
       {!user && (
-        <div className="mb-6 p-4 rounded-xl bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="text-sm text-violet-900 dark:text-violet-200">
-            <span className="font-semibold">Saved locally in this browser.</span>{" "}
-            Sign in with Google to organize your workspace alongside your short links and analytics, or export a JSON backup anytime.
-          </div>
+        <div className="mb-6 p-4 rounded-xl bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            Items are stored locally in this browser. Export a JSON backup anytime or sign in to access your link dashboard.
+          </p>
           <button
             type="button"
             onClick={() => signInWithGoogle()}
-            className="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors whitespace-nowrap"
+            className="px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-800 dark:text-gray-200 hover:border-violet-500 transition-colors whitespace-nowrap"
           >
             Sign in with Google
           </button>
@@ -248,7 +271,7 @@ export default function SavedWorkspacePage(): JSX.Element {
               aria-selected={isSelected}
               aria-controls="saved-tabpanel"
               tabIndex={isSelected ? 0 : -1}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
               onKeyDown={(e) => {
                 let next: number | null = null;
                 if (e.key === "ArrowRight") next = (idx + 1) % tabs.length;
@@ -258,7 +281,7 @@ export default function SavedWorkspacePage(): JSX.Element {
                 else if (e.key === "End") next = tabs.length - 1;
                 if (next !== null) {
                   e.preventDefault();
-                  setActiveTab(tabs[next].id);
+                  handleTabChange(tabs[next].id);
                   document.getElementById(`saved-tab-${tabs[next].id}`)?.focus();
                 }
               }}
@@ -345,10 +368,10 @@ export default function SavedWorkspacePage(): JSX.Element {
                           <h3 className="font-semibold text-gray-900 dark:text-white break-words">
                             {item.title}
                           </h3>
-                          <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                            {item.topic ? `Topic: ${item.topic} · ` : ""}
-                            Saved {formatShortDate(item.createdAt)}
-                          </p>
+                          <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600 dark:text-gray-400 mt-1">
+                            {item.topic && <span>Topic: {item.topic}</span>}
+                            <span>Saved {formatShortDate(item.createdAt)}</span>
+                          </div>
                         </div>
                         <button
                           type="button"

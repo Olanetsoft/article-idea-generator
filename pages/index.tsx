@@ -841,9 +841,6 @@ Format: Just the abstract text, nothing else.`;
                       </div>
                     </motion.div>
                   )}
-                  <p className="text-xs text-center font-semibold text-gray-600 dark:text-gray-400">
-                    {t("home.copyHint")}
-                  </p>
                   {(() => {
                     const parsedTitles = generatedTitles
                       .split("\n")
@@ -1114,25 +1111,20 @@ Format: Just the abstract text, nothing else.`;
           </AnimatePresence>
         </ResizablePanel>
 
-        {/* Compact Creator Workflow Strip — visible right when results are ready */}
+        {/* Compact Next-Step Tools — visible right when results are ready */}
         {generatedTitles && !loading && (
           <section
             aria-label="Next steps for your article"
-            className="w-full max-w-screen-md mt-8 px-4"
+            className="w-full max-w-screen-md mt-8"
           >
-            <div className="p-4 sm:p-5 bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 rounded-xl border border-violet-200/70 dark:border-violet-800/70">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                <div>
-                  <h2 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-zinc-100">
-                    Continue your publishing workflow
-                  </h2>
-                  <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400">
-                    Turn your favorite title into a cover image, check word count, or shorten your article link.
-                  </p>
-                </div>
+            <div className="p-4 sm:p-5 bg-zinc-50 dark:bg-darkOffset rounded-xl border border-zinc-200 dark:border-dark-border">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h2 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                  Continue with a tool
+                </h2>
                 <Link
                   href="/tools"
-                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-violet-700 dark:text-violet-400 hover:underline whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-violet-700 dark:text-violet-400 hover:underline whitespace-nowrap"
                 >
                   All {tools.filter((tool) => tool.available).length} tools
                   <ArrowSmRightIcon className="w-4 h-4" aria-hidden="true" />
@@ -1173,7 +1165,7 @@ Format: Just the abstract text, nothing else.`;
                       Word Counter
                     </div>
                     <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
-                      Reading time &amp; keywords
+                      Reading time and keywords
                     </div>
                   </div>
                 </Link>
@@ -1190,7 +1182,7 @@ Format: Just the abstract text, nothing else.`;
                       URL Shortener
                     </div>
                     <div className="text-[11px] text-gray-600 dark:text-gray-400 truncate">
-                      Short links &amp; click stats
+                      Short links and click stats
                     </div>
                   </div>
                 </Link>
@@ -1199,75 +1191,76 @@ Format: Just the abstract text, nothing else.`;
           </section>
         )}
 
-        {/* SEO Content Sections - Only show when no results and not loading */}
+        {/* Free Tools Quick Access — calm, direct links without redundant filler */}
         {!generatedTitles && !loading && (
-          <section className="w-full max-w-screen-md mt-12 sm:mt-16 px-4">
-            <h2
-              className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-900 dark:text-zinc-200 mb-6 text-center font-display"
-            >
-              {t("howItWorks.title")}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 sm:gap-6 mb-12">
-              <div className="text-center">
-                <div className="w-12 h-12 bg-violet-100 dark:bg-violet-900 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="text-violet-600 dark:text-violet-300 font-bold text-xl">
-                    1
-                  </span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-zinc-200 mb-2 text-base sm:text-lg">
-                  {t("howItWorks.step1Title")}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {t("howItWorks.step1Desc")}
-                </p>
-              </div>
-              <div className="text-center">
-                <div className="w-12 h-12 bg-violet-100 dark:bg-violet-900 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="text-violet-600 dark:text-violet-300 font-bold text-xl">
-                    2
-                  </span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-zinc-200 mb-2 text-base sm:text-lg">
-                  {t("howItWorks.step2Title")}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {t("howItWorks.step2Desc")}
-                </p>
-              </div>
-              <div className="text-center">
-                <div className="w-12 h-12 bg-violet-100 dark:bg-violet-900 rounded-full flex items-center justify-center mx-auto mb-3">
-                  <span className="text-violet-600 dark:text-violet-300 font-bold text-xl">
-                    3
-                  </span>
-                </div>
-                <h3 className="font-semibold text-gray-900 dark:text-zinc-200 mb-2 text-base sm:text-lg">
-                  {t("howItWorks.step3Title")}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {t("howItWorks.step3Desc")}
-                </p>
-              </div>
+          <section
+            aria-label="Free creator tools"
+            className="w-full max-w-screen-md mt-10 sm:mt-14"
+          >
+            <div className="flex items-center justify-between gap-4 mb-3">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
+                Free tools
+              </h2>
+              <Link
+                href="/tools"
+                className="inline-flex items-center gap-1 text-sm font-medium text-violet-600 dark:text-violet-400 hover:underline whitespace-nowrap"
+              >
+                All {tools.filter((tool) => tool.available).length} tools
+                <ArrowSmRightIcon className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
-
-            {/* Tools Promo Section */}
-            <div className="mt-8 p-6 bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-900/20 dark:to-purple-900/20 rounded-xl border border-violet-100 dark:border-violet-800">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-semibold text-gray-900 dark:text-zinc-200 text-lg">
-                    {t("home.toolsPromoTitle")}
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-                    {t("home.toolsPromoDesc")}
-                  </p>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {[
+                {
+                  href: "/tools/cover-image-generator",
+                  title: "Cover Image Generator",
+                  desc: "Blog and social covers in 15 sizes",
+                  Icon: PhotographIcon,
+                },
+                {
+                  href: "/tools/pdf-signer",
+                  title: "PDF Signer",
+                  desc: "Sign and fill PDFs locally in your browser",
+                  Icon: DocumentSearchIcon,
+                },
+                {
+                  href: "/tools/word-counter",
+                  title: "Word Counter",
+                  desc: "Word count, reading time, and keyword density",
+                  Icon: DocumentTextIcon,
+                },
+                {
+                  href: "/tools/title-case",
+                  title: "Title Case Converter",
+                  desc: "AP, Chicago, APA, and code case formats",
+                  Icon: MenuAlt2Icon,
+                },
+              ].map(({ href, title, desc, Icon }) => (
                 <Link
-                  href="/tools"
-                  className="flex items-center gap-2 px-5 py-2.5 bg-violet-600 hover:bg-violet-700 text-white rounded-lg font-medium transition-colors whitespace-nowrap"
+                  key={href}
+                  href={href}
+                  className="group flex items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-darkOffset border border-zinc-200 dark:border-dark-border hover:border-violet-400 dark:hover:border-violet-500 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
                 >
-                  {t("home.exploreTools")}
-                  <ArrowSmRightIcon className="w-4 h-4" />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Icon
+                      className="w-5 h-5 text-violet-600 dark:text-violet-400 flex-shrink-0"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-gray-900 dark:text-zinc-100 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors truncate">
+                        {title}
+                      </div>
+                      <div className="text-xs text-gray-600 dark:text-gray-400 truncate">
+                        {desc}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowSmRightIcon
+                    className="w-4 h-4 text-zinc-400 group-hover:text-violet-600 dark:group-hover:text-violet-400 flex-shrink-0 transition-colors"
+                    aria-hidden="true"
+                  />
                 </Link>
-              </div>
+              ))}
             </div>
           </section>
         )}

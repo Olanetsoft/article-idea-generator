@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { ArrowRightIcon } from "@heroicons/react/solid";
 import { SearchIcon, XIcon } from "@heroicons/react/outline";
 import { Header, Footer, ToolCard } from "@/components";
@@ -16,10 +17,37 @@ type CategoryFilter = "all" | ToolCategory;
 
 export default function ToolsPage(): JSX.Element {
   const { t, locale } = useTranslation();
+  const router = useRouter();
   const pageUrl = getFullUrl("/tools", locale);
   const [selectedCategory, setSelectedCategory] =
     useState<CategoryFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // Sync category & search query from URL on initial mount
+  useEffect(() => {
+    if (!router.isReady) return;
+    const cat = router.query.category;
+    const q = router.query.q;
+    if (
+      typeof cat === "string" &&
+      ["all", "writing", "media", "links", "utilities"].includes(cat)
+    ) {
+      setSelectedCategory(cat as CategoryFilter);
+    }
+    if (typeof q === "string") {
+      setSearchQuery(q);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady]);
+
+  const updateUrlFilters = (nextCategory: CategoryFilter, nextQuery: string) => {
+    const query: Record<string, string> = {};
+    if (nextCategory !== "all") query.category = nextCategory;
+    if (nextQuery.trim()) query.q = nextQuery.trim();
+    router.replace({ pathname: router.pathname, query }, undefined, {
+      shallow: true,
+    });
+  };
 
   const availableTools = useMemo(
     () => tools.filter((tool) => tool.available),
@@ -189,22 +217,13 @@ export default function ToolsPage(): JSX.Element {
         </nav>
 
         {/* Hero Section */}
-        <section className="text-center mb-8 sm:mb-10">
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-zinc-100 mb-3 sm:mb-4">
+        <section className="text-center mb-6 sm:mb-8">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-gray-900 dark:text-zinc-100 mb-2.5">
             {t("tools.heroTitle")}
           </h1>
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-6 px-2">
+          <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto px-2">
             {t("tools.heroDescription")}
           </p>
-
-          {/* CTA to main generator */}
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 sm:py-3 bg-violet-600 hover:bg-violet-700 text-white font-semibold rounded-lg transition text-sm sm:text-base"
-          >
-            {t("tools.cta")}
-            <ArrowRightIcon className="w-4 h-4" aria-hidden="true" />
-          </Link>
         </section>
 
         {/* Category Filter & Search Controls */}
@@ -220,7 +239,11 @@ export default function ToolsPage(): JSX.Element {
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setSearchQuery(val);
+                updateUrlFilters(selectedCategory, val);
+              }}
               placeholder="Search tools (e.g. cover image, PDF, word count)…"
               aria-label="Search free tools"
               className="w-full pl-11 pr-10 py-2.5 text-sm rounded-xl bg-white dark:bg-dark-card border border-zinc-200 dark:border-dark-border text-gray-900 dark:text-zinc-100 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-violet-500"
@@ -228,7 +251,10 @@ export default function ToolsPage(): JSX.Element {
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setSearchQuery("");
+                  updateUrlFilters(selectedCategory, "");
+                }}
                 aria-label="Clear search"
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
               >
@@ -240,7 +266,10 @@ export default function ToolsPage(): JSX.Element {
           <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
-              onClick={() => setSelectedCategory("all")}
+              onClick={() => {
+                setSelectedCategory("all");
+                updateUrlFilters("all", searchQuery);
+              }}
               aria-pressed={selectedCategory === "all"}
               className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                 selectedCategory === "all"
@@ -254,7 +283,10 @@ export default function ToolsPage(): JSX.Element {
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  updateUrlFilters(cat.id, searchQuery);
+                }}
                 aria-pressed={selectedCategory === cat.id}
                 className={`px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                   selectedCategory === cat.id
@@ -344,6 +376,7 @@ export default function ToolsPage(): JSX.Element {
                 onClick={() => {
                   setSearchQuery("");
                   setSelectedCategory("all");
+                  updateUrlFilters("all", "");
                 }}
                 className="px-4 py-2 text-sm font-medium text-white bg-violet-600 hover:bg-violet-700 rounded-lg transition-colors"
               >

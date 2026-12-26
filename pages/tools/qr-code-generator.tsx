@@ -1606,9 +1606,6 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                     }`}
                   >
                     {t("tools.qrCode.tabStyle")}
-                    <span className="hidden sm:inline-flex text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300 rounded-full font-semibold uppercase tracking-wide">
-                      + Logo
-                    </span>
                   </button>
                   {/* Batch tab - only show for URL content type */}
                   {contentType === "url" && (
@@ -1629,9 +1626,6 @@ export default function QRCodeGeneratorPage(): JSX.Element {
                     >
                       <CollectionIcon className="w-4 h-4" aria-hidden="true" />
                       <span>{t("tools.qrCode.tabBatch")}</span>
-                      <span className="text-[10px] px-1.5 py-0.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full font-semibold uppercase tracking-wide">
-                        New
-                      </span>
                     </button>
                   )}
                 </div>

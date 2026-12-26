@@ -13,9 +13,7 @@ export interface ToolPageLayoutProps {
   title: string;
   /** Supporting subtitle under the H1 */
   subtitle: string;
-  /** Optional pill badge rendered above the H1 */
-  badge?: React.ReactNode;
-  /** Optional action buttons or trust pills rendered below the subtitle */
+  /** Optional action buttons rendered below the subtitle */
   heroExtra?: React.ReactNode;
   /** Optional <Head> element rendered at the top of the page shell */
   head?: React.ReactNode;
@@ -38,7 +36,6 @@ export function ToolPageLayout({
   breadcrumbLabel,
   title,
   subtitle,
-  badge,
   heroExtra,
   head,
   maxWidthClassName = "max-w-6xl",
@@ -49,17 +46,17 @@ export function ToolPageLayout({
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col min-h-screen bg-gradient-to-b from-white via-zinc-50/40 to-white dark:from-dark-bg dark:via-dark-bg dark:to-darkOffset">
+    <div className="flex flex-col min-h-screen bg-white dark:bg-dark-bg">
       {head}
       <Header />
 
       <main
         id="main-content"
-        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 py-6 sm:py-10"
+        className="flex flex-col items-center w-full flex-1 px-4 sm:px-6 py-5 sm:py-8"
       >
         {/* Unified Breadcrumb */}
         <nav
-          className={`w-full ${maxWidthClassName} mb-5 sm:mb-6 text-sm`}
+          className={`w-full ${maxWidthClassName} mb-4 sm:mb-6 text-sm`}
           aria-label="Breadcrumb"
         >
           <ol className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
@@ -91,16 +88,15 @@ export function ToolPageLayout({
         </nav>
 
         {/* Unified Tool Hero */}
-        <header className="w-full max-w-3xl text-center mb-7 sm:mb-9">
-          {badge && <div className="mb-3.5 flex justify-center">{badge}</div>}
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white tracking-tight mb-3">
+        <header className="w-full max-w-3xl text-center mb-6 sm:mb-8">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white tracking-tight mb-2.5">
             {title}
           </h1>
-          <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+          <p className="text-base text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
             {subtitle}
           </p>
           {heroExtra && (
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               {heroExtra}
             </div>
           )}
